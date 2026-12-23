@@ -1,5 +1,5 @@
 /* Capture the Haggis — Android Beta Service Worker */
-const CACHE_NAME = 'capture-haggis-android-beta-v1';
+const CACHE_NAME = 'capture-haggis-android-beta-v2';
 const CACHE_PREFIX = 'capture-haggis-android-beta-';
 const APP_SCOPE = new URL(self.registration.scope);
 const APP_SHELL = [

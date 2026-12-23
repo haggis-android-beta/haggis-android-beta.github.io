@@ -30,6 +30,7 @@
       --heather: #6d3b7e;
       --brass: #b08938;
       --peat: #4a3728;
+      --map-counter-rot: 0deg;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -38,9 +39,32 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       user-select: none;
     }
-    #map {
+    #mapViewport {
       position: fixed; inset: 0; width: 100vw; height: 100dvh;
-      z-index: 0; isolation: isolate; background: #e6decb;
+      overflow: hidden; z-index: 0; isolation: isolate; background: #e6decb;
+      touch-action: none;
+    }
+    #map {
+      position: absolute;
+      width: 146vmax; height: 146vmax;
+      left: 50%; top: 50%;
+      margin-left: -73vmax; margin-top: -73vmax;
+      background: #e6decb;
+      transform-origin: 50% 50%;
+      will-change: transform;
+      touch-action: none;
+    }
+    .fixed-osm-attrib {
+      position: fixed;
+      right: 6px;
+      bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+      z-index: 500;
+      font-size: 9px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(251, 247, 239, 0.82);
+      color: #374151;
+      pointer-events: none;
     }
     .leaflet-container img,
     .leaflet-pane img,
@@ -88,40 +112,55 @@
       background: transparent !important;
       border: none !important;
     }
-    /* Fun Zero-Flash Capture Animation: Startled Tumble, Ghillie's Net Swoop & Tartan Burst */
+    /* Embellished Zero-Flash Capture Animation: Acrobatic Leap, Net Swoop, Dust Puffs & Trophy Banner */
     @keyframes capGroundRipple {
-      0%   { transform: translate(-50%, -50%) scale(0.35); opacity: 0.85; }
-      100% { transform: translate(-50%, -50%) scale(1.55); opacity: 0; }
+      0%   { transform: translate(-50%, -50%) scale(0.30); opacity: 0.90; }
+      100% { transform: translate(-50%, -50%) scale(1.85); opacity: 0; }
     }
-    @keyframes capHaggisTumble {
+    @keyframes capOuterTartanRing {
+      0%   { transform: translate(-50%, -50%) scale(0.45); opacity: 0; }
+      18%  { opacity: 0.80; }
+      100% { transform: translate(-50%, -50%) scale(2.25); opacity: 0; }
+    }
+    @keyframes capHaggisAcrobatics {
       0%   { transform: translateY(0px) rotate(0deg) scale(1, 1); opacity: 1; }
-      24%  { transform: translateY(-38px) rotate(190deg) scale(1.08, 1.08); opacity: 1; }
-      48%  { transform: translateY(-14px) rotate(360deg) scale(0.96, 1.04); opacity: 1; }
-      64%  { transform: translateY(4px) rotate(360deg) scale(1.18, 0.80); opacity: 1; }
-      78%  { transform: translateY(-5px) rotate(355deg) scale(0.95, 1.05); opacity: 1; }
-      90%  { transform: translateY(0px) rotate(360deg) scale(1, 1); opacity: 1; }
-      100% { transform: translateY(2px) rotate(360deg) scale(0.74, 0.74); opacity: 0; }
+      18%  { transform: translateY(-54px) rotate(175deg) scale(1.14, 1.10); opacity: 1; }
+      36%  { transform: translateY(-34px) rotate(355deg) scale(1.05, 1.05); opacity: 1; }
+      52%  { transform: translateY(5px) rotate(360deg) scale(1.24, 0.74); opacity: 1; }
+      64%  { transform: translateY(-8px) rotate(351deg) scale(0.94, 1.08); opacity: 1; }
+      75%  { transform: translateY(2px) rotate(368deg) scale(1.08, 0.92); opacity: 1; }
+      86%  { transform: translateY(0px) rotate(360deg) scale(1, 1); opacity: 1; }
+      100% { transform: translateY(4px) rotate(360deg) scale(0.70, 0.70); opacity: 0; }
     }
-    @keyframes capGhillieNet {
-      0%   { transform: translate(38px, -46px) rotate(-42deg) scale(0.82); opacity: 0; }
-      16%  { transform: translate(26px, -34px) rotate(-30deg) scale(0.92); opacity: 1; }
-      48%  { transform: translate(0px, -14px) rotate(-5deg) scale(1.04); opacity: 1; }
-      64%  { transform: translate(0px, 4px) rotate(2deg) scale(1.08, 0.90); opacity: 1; }
-      78%  { transform: translate(0px, -2px) rotate(-1deg) scale(0.99, 1.02); opacity: 1; }
-      90%  { transform: translate(0px, 1px) rotate(0deg) scale(1, 1); opacity: 1; }
-      100% { transform: translate(0px, 3px) rotate(0deg) scale(0.88, 0.88); opacity: 0; }
+    @keyframes capGhillieNetGrand {
+      0%   { transform: translate(46px, -58px) rotate(-46deg) scale(0.80); opacity: 0; }
+      14%  { transform: translate(32px, -42px) rotate(-32deg) scale(0.94); opacity: 1; }
+      38%  { transform: translate(2px, -16px) rotate(-6deg) scale(1.06); opacity: 1; }
+      52%  { transform: translate(0px, 5px) rotate(3deg) scale(1.12, 0.86); opacity: 1; }
+      65%  { transform: translate(0px, -4px) rotate(-2deg) scale(0.98, 1.04); opacity: 1; }
+      78%  { transform: translate(0px, 1px) rotate(1deg) scale(1.02, 0.98); opacity: 1; }
+      90%  { transform: translate(0px, 0px) rotate(0deg) scale(1, 1); opacity: 1; }
+      100% { transform: translate(0px, 4px) rotate(0deg) scale(0.86, 0.86); opacity: 0; }
+    }
+    @keyframes capCrestPop {
+      0%   { transform: translate(-50%, -50%) scale(0.2) rotate(-25deg); opacity: 0; }
+      35%  { transform: translate(-50%, -50%) scale(1.22) rotate(8deg); opacity: 1; }
+      55%  { transform: translate(-50%, -50%) scale(1.0) rotate(0deg); opacity: 1; }
+      85%  { transform: translate(-50%, -58%) scale(1.04) rotate(0deg); opacity: 0.95; }
+      100% { transform: translate(-50%, -70%) scale(0.8) rotate(0deg); opacity: 0; }
     }
     @keyframes capParticleDrift {
       0%   { transform: translate(-50%, -50%) scale(0.25) rotate(0deg); opacity: 0; }
-      22%  { opacity: 1; }
-      75%  { opacity: 0.88; }
-      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1) rotate(var(--rot)); opacity: 0; }
+      18%  { opacity: 1; }
+      78%  { opacity: 0.92; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.08) rotate(var(--rot)); opacity: 0; }
     }
     @keyframes capBadgeFloat {
-      0%   { transform: translate(-50%, 8px) scale(0.82); opacity: 0; }
-      22%  { transform: translate(-50%, -18px) scale(1.05); opacity: 1; }
-      80%  { transform: translate(-50%, -36px) scale(1); opacity: 1; }
-      100% { transform: translate(-50%, -46px) scale(0.95); opacity: 0; }
+      0%   { transform: translate(-50%, 10px) scale(0.75); opacity: 0; }
+      18%  { transform: translate(-50%, -22px) scale(1.08); opacity: 1; }
+      30%  { transform: translate(-50%, -26px) scale(1.0); opacity: 1; }
+      84%  { transform: translate(-50%, -44px) scale(1.0); opacity: 1; }
+      100% { transform: translate(-50%, -56px) scale(0.94); opacity: 0; }
     }
     @keyframes hudScorePop {
       0%   { transform: scale(1); }
@@ -203,8 +242,11 @@
 </head>
 <body>
 
-  <!-- FULLSCREEN LEAFLET MAP -->
-  <div id="map" aria-label="Highland Chase Map"></div>
+  <!-- ROTATABLE FULLSCREEN LEAFLET MAP STAGE -->
+  <div id="mapViewport">
+    <div id="map" aria-label="Highland Chase Map"></div>
+    <div id="mapAttribFixed" class="fixed-osm-attrib">© OpenStreetMap contributors</div>
+  </div>
 
   <!-- RUNNER HUD OVERLAY (z-index: 1200) -->
   <div id="hudLayer" class="hud-layer hidden">
@@ -239,11 +281,12 @@
                 <span id="hudGpsAcc">GPS</span>
               </span>
             </div>
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1 flex-wrap justify-end">
               <span id="hudTargetSwatch" class="w-2.5 h-2.5 rounded-full bg-[#c1121f] inline-block"></span>
               <span id="hudTargetName" class="text-xs font-bold text-[#102a1f]">Locating…</span>
-              <button id="btnAutoNearest" type="button" class="hidden ml-1 px-1.5 py-0.5 rounded bg-[#b08938] text-[#102a1f] text-[10px] font-extrabold uppercase tracking-wide">
-                Auto Nearest
+              <span id="hudRouteKmPill" class="px-1.5 py-0.5 rounded-md bg-[#1b4332]/10 border border-[#1b4332]/25 text-[11px] font-extrabold text-[#1b4332] tabular-nums">--.-- km</span>
+              <button id="btnAutoNearest" type="button" class="hidden ml-0.5 px-1.5 py-0.5 rounded bg-[#b08938] text-[#102a1f] text-[10px] font-extrabold uppercase tracking-wide">
+                Auto
               </button>
             </div>
           </div>
@@ -264,6 +307,20 @@
             Mapping Paths…
           </button>
         </div>
+      </div>
+
+      <!-- Floating Compass & Heading-Up Perspective Toggle -->
+      <div class="flex items-center justify-end gap-1.5">
+        <button id="btnCompassMode" type="button" title="Toggle Auto-Rotate (Heading-Up) or Reset North" class="hud-interactive parchment-card rounded-full pl-2 pr-2.5 py-1 flex items-center gap-1.5 shadow-md active:scale-95">
+          <span id="compassNeedleWrap" class="w-6 h-6 rounded-full bg-[#102a1f] flex items-center justify-center shrink-0" style="transition: transform 0.12s linear;">
+            <svg viewBox="0 0 24 24" class="w-4 h-4">
+              <polygon points="12,2 15.2,12 8.8,12" fill="#ef4444"/>
+              <polygon points="12,22 15.2,12 8.8,12" fill="#e6decb"/>
+              <circle cx="12" cy="12" r="1.6" fill="#102a1f"/>
+            </svg>
+          </span>
+          <span id="lblCompassMode" class="text-[10px] font-extrabold uppercase tracking-wider text-[#102a1f] tabular-nums">North Up</span>
+        </button>
       </div>
 
       <div id="toastBanner" class="hidden parchment-card rounded-xl px-3.5 py-2 text-center text-xs font-bold text-[#1b4332] border-[#b08938]"></div>
@@ -351,7 +408,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span id="setupGpsDot" class="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0"></span>
-              <span id="setupGpsTitle" class="text-xs font-extrabold text-[#102a1f] truncate">GPS Ready on Start</span>
+              <span id="setupGpsTitle" class="text-xs font-extrabold text-[#102a1f] truncate">GPS Off</span>
             </div>
             <p id="setupGpsSub" class="text-[11px] text-[#4a3728] mt-0.5">Tap Enable GPS to load nearby footpaths. Map and terrain services receive your approximate area or nearby coordinates.</p>
           </div>
@@ -359,6 +416,11 @@
             Enable GPS
           </button>
         </div>
+
+        <label class="flex items-center justify-between gap-2 rounded-xl bg-[#f5eedf] border border-[#b08938]/40 px-3 py-2 text-xs font-bold text-[#4a3728]">
+          <span>Indoor Sim Mode (no GPS needed)</span>
+          <input id="chkSetupIndoorSim" type="checkbox" class="w-4 h-4 accent-[#6d3b7e]">
+        </label>
 
         <!-- Trail Map Style (OpenStreetMap / MAPS.ME Data) -->
         <div>
@@ -441,17 +503,16 @@
           </div>
         </div>
 
-        <!-- Human Natural-Voice Turn-by-Turn Navigation Card -->
+        <!-- Human Natural-Voice 3-Mode Navigation & Alerts Card -->
         <div class="rounded-2xl bg-[#f5eedf] border border-[#b08938]/45 p-3 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="text-xs font-extrabold text-[#102a1f] block">Turn-by-Turn Voice Navigation</span>
-              <span class="text-[11px] text-[#4a3728]">Natural spoken street &amp; footpath directions</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1 shrink-0">
-              <button type="button" data-navvoice="on" class="navvoice-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#1b4332] text-[#fbf7ef]">Voice ON</button>
-              <button type="button" data-navvoice="off" class="navvoice-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-[#efe6d2] text-[#102a1f] border border-[#b08938]/40">Muted</button>
-            </div>
+          <div>
+            <span class="text-xs font-extrabold text-[#102a1f] block">Human Voice Coach &amp; Navigation</span>
+            <span id="lblSetupVoiceDesc" class="text-[11px] text-[#4a3728]">Turn-by-turn directions, closing-in/away alerts &amp; catches</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-voicelevel="full" class="voicelevel-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-[#1b4332] text-[#fbf7ef]">Full Nav</button>
+            <button type="button" data-voicelevel="alerts" class="voicelevel-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-[#efe6d2] text-[#102a1f] border border-[#b08938]/40">Alerts Only</button>
+            <button type="button" data-voicelevel="muted" class="voicelevel-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-[#efe6d2] text-[#102a1f] border border-[#b08938]/40">Muted</button>
           </div>
           <div class="flex items-center gap-1.5">
             <select id="selSetupVoice" class="flex-1 min-w-0 rounded-xl bg-[#fbf7ef] border border-[#b08938]/50 px-2.5 py-1.5 text-xs font-semibold text-[#102a1f] truncate">
@@ -461,6 +522,10 @@
               Test
             </button>
           </div>
+          <label class="flex items-center justify-between text-xs font-bold text-[#102a1f] pt-1 border-t border-[#b08938]/25">
+            <span>Auto-Rotate Map (Forward is Up)</span>
+            <input id="chkSetupHeadingUp" type="checkbox" class="w-4 h-4 accent-[#1b4332]">
+          </label>
         </div>
 
         <!-- Expandable Custom Field Rules -->
@@ -559,14 +624,16 @@
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 space-y-3.5">
-        <!-- Live Turn-by-Turn Human Voice Controls -->
+        <!-- Live 3-Mode Human Voice & Map Perspective Controls -->
         <div class="rounded-2xl bg-[#f5eedf] border border-[#b08938]/45 p-3 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-[#102a1f]">Turn-by-Turn Voice Navigation</span>
-            <div class="grid grid-cols-2 gap-1">
-              <button type="button" data-navvoice="on" class="navvoice-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1b4332] text-[#fbf7ef]">Voice ON</button>
-              <button type="button" data-navvoice="off" class="navvoice-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-[#efe6d2] text-[#102a1f]">Muted</button>
-            </div>
+          <div>
+            <span class="text-xs font-extrabold text-[#102a1f] block">Human Voice Coach &amp; Navigation</span>
+            <span id="lblLiveVoiceDesc" class="text-[11px] text-[#4a3728]">Turn-by-turn directions, closing-in/away alerts &amp; catches</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-voicelevel="full" class="voicelevel-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-[#1b4332] text-[#fbf7ef]">Full Nav</button>
+            <button type="button" data-voicelevel="alerts" class="voicelevel-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-[#efe6d2] text-[#102a1f] border border-[#b08938]/40">Alerts Only</button>
+            <button type="button" data-voicelevel="muted" class="voicelevel-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-[#efe6d2] text-[#102a1f] border border-[#b08938]/40">Muted</button>
           </div>
           <div class="flex items-center gap-1.5">
             <select id="selLiveVoice" class="flex-1 min-w-0 rounded-xl bg-[#fbf7ef] border border-[#b08938]/50 px-2.5 py-1.5 text-xs font-semibold text-[#102a1f] truncate">
@@ -577,7 +644,11 @@
             </button>
           </div>
           <label class="flex items-center justify-between text-xs font-bold pt-0.5">
-            <span>Show Turn-by-Turn Route Line on Map</span>
+            <span>Auto-Rotate Map (Forward is Up • 2-Finger Twist)</span>
+            <input id="chkLiveHeadingUp" type="checkbox" class="w-4 h-4 accent-[#1b4332]">
+          </label>
+          <label class="flex items-center justify-between text-xs font-bold">
+            <span>Show Suggested Route Line on Map</span>
             <input id="chkLiveShowRoute" type="checkbox" checked class="w-4 h-4 accent-[#1d4ed8]">
           </label>
           <label class="flex items-center justify-between text-xs font-bold">
@@ -737,7 +808,7 @@
   <div id="installModal" class="modal-backdrop hidden">
     <div class="w-full max-w-md parchment-card rounded-3xl mx-4 overflow-hidden">
       <div class="px-4 py-3 bg-[#1b4332] text-[#fbf7ef] flex items-center justify-between">
-        <h2 class="text-sm font-extrabold">Install Capture the Haggis Beta</h2>
+        <h2 class="text-sm font-extrabold">Install Capture the Haggis</h2>
         <button id="btnCloseInstall" type="button" class="px-2.5 py-1 rounded-lg bg-[#fbf7ef]/15 text-xs font-bold">Close</button>
       </div>
       <div class="p-4 space-y-3 text-xs text-[#102a1f]">
@@ -850,7 +921,8 @@
       difficulty: 'medium',
       navMode: 'paths',
       mapLayer: 'osm',
-      turnVoice: true,
+      voiceLevel: 'full', // 'full' | 'alerts' | 'muted'
+      headingUp: false,   // Auto-rotate map so runner's forward direction points straight up
       voiceURI: 'auto',
       showNavRoute: true,
       kmSplits: true,
@@ -859,6 +931,9 @@
       wakeLock: true
     };
 
+    const canSpeakAlerts = () => cfg.voiceLevel === 'full' || cfg.voiceLevel === 'alerts';
+    const canSpeakTurns  = () => cfg.voiceLevel === 'full';
+
     const state = {
       running: false,
       paused: false,
@@ -866,11 +941,14 @@
       gpsWaitFallbackTimer: null,
       arenaCenter: { ...DEFAULT_COORDS },
       arenaAnchoredToRealGPS: false,
+      mapBearingDeg: 0,
       runner: {
         lat: DEFAULT_COORDS.lat,
         lng: DEFAULT_COORDS.lng,
         accuracy: null,
         heading: 0,
+        headingSin: 0,
+        headingCos: 1,
         headingConfident: false,
         speed: 0,
         elev: null
@@ -929,6 +1007,14 @@
       closingStage1TargetId: null,
       closingStage2TargetId: null,
       lastKnownTurnKey: null,
+      lastCatchLineIdx: -1,
+      escapeTracker: {
+        targetId: null,
+        minDistM: Infinity,
+        sampleDistM: Infinity,
+        sampleAtMs: 0,
+        lastAlertMs: 0
+      },
       wrongWayCount: 0,
       lastNavSpeechMs: 0,
       lastRerouteSpeechMs: 0,
@@ -996,7 +1082,7 @@
     function buildHaggisMarkerHtml(h, isPinned) {
       const ringHtml = isPinned ? '<div class="pinned-brass-ring"></div>' : '';
       return `
-        <div style="position:relative; width:64px; height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <div style="position:relative; width:64px; height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center; transform:rotate(var(--map-counter-rot, 0deg)); transform-origin:32px 34px;">
           ${ringHtml}
           <div style="position:relative; z-index:2;">${buildHaggisSvg(h.collar, h.accent, h.facingLeft, h.slopePct * -0.65)}</div>
           <div style="position:relative; z-index:3; margin-top:-3px; padding:1px 6px; border-radius:999px; background:#fbf7ef; border:1.5px solid ${h.collar}; font-size:10px; font-weight:800; color:#102a1f; white-space:nowrap; box-shadow:0 2px 5px rgba(0,0,0,0.2);">${h.name}</div>
@@ -1030,79 +1116,90 @@
     function buildCaptureSceneHtml(h) {
       const collar = h.collar || '#c1121f';
       const accent = h.accent || '#eab308';
+      const catchNum = h.catchNum || state.caughtCount || 1;
       const particles = [
-        { tx: '-48px', ty: '-36px', rot: '-45deg', delay: '0.20s', kind: 'ribbon' },
-        { tx: '48px',  ty: '-34px', rot: '52deg',  delay: '0.22s', kind: 'ribbon' },
-        { tx: '-54px', ty: '-4px',  rot: '-70deg', delay: '0.25s', kind: 'heather' },
-        { tx: '54px',  ty: '-2px',  rot: '68deg',  delay: '0.24s', kind: 'star' },
-        { tx: '-34px', ty: '-54px', rot: '-28deg', delay: '0.18s', kind: 'star' },
-        { tx: '34px',  ty: '-52px', rot: '34deg',  delay: '0.19s', kind: 'heather' },
-        { tx: '-26px', ty: '18px',  rot: '-85deg', delay: '0.28s', kind: 'ribbon' },
-        { tx: '30px',  ty: '16px',  rot: '80deg',  delay: '0.27s', kind: 'heather' }
+        { tx: '-64px', ty: '-48px', rot: '-55deg', delay: '0.14s', kind: 'ribbon' },
+        { tx: '64px',  ty: '-46px', rot: '58deg',  delay: '0.16s', kind: 'ribbon' },
+        { tx: '-74px', ty: '-8px',  rot: '-78deg', delay: '0.20s', kind: 'heather' },
+        { tx: '74px',  ty: '-6px',  rot: '74deg',  delay: '0.19s', kind: 'star' },
+        { tx: '-44px', ty: '-72px', rot: '-32deg', delay: '0.12s', kind: 'star' },
+        { tx: '44px',  ty: '-70px', rot: '36deg',  delay: '0.13s', kind: 'thistle' },
+        { tx: '0px',   ty: '-80px', rot: '18deg',  delay: '0.10s', kind: 'star' },
+        { tx: '-58px', ty: '22px',  rot: '-92deg', delay: '0.24s', kind: 'ribbon' },
+        { tx: '60px',  ty: '20px',  rot: '88deg',  delay: '0.23s', kind: 'heather' },
+        { tx: '-26px', ty: '-62px', rot: '-40deg', delay: '0.17s', kind: 'thistle' },
+        { tx: '26px',  ty: '-60px', rot: '42deg',  delay: '0.18s', kind: 'ribbon' },
+        { tx: '-36px', ty: '30px',  rot: '-64deg', delay: '0.27s', kind: 'dust' },
+        { tx: '38px',  ty: '28px',  rot: '64deg',  delay: '0.26s', kind: 'dust' },
+        { tx: '0px',   ty: '32px',  rot: '0deg',   delay: '0.25s', kind: 'dust' }
       ];
       const particleHtml = particles.map((p) => {
         let svgInner = '';
         if (p.kind === 'ribbon') {
-          svgInner = `<svg width="14" height="10" viewBox="0 0 14 10"><rect x="1" y="2" width="12" height="6" rx="2" fill="${collar}"/><line x1="1" y1="5" x2="13" y2="5" stroke="${accent}" stroke-width="1.8"/></svg>`;
+          svgInner = `<svg width="16" height="11" viewBox="0 0 16 11"><rect x="1" y="2" width="14" height="7" rx="2" fill="${collar}" stroke="#102a1f" stroke-width="0.7"/><line x1="1" y1="5.5" x2="15" y2="5.5" stroke="${accent}" stroke-width="2"/></svg>`;
         } else if (p.kind === 'star') {
-          svgInner = `<svg width="14" height="14" viewBox="0 0 16 16"><path d="M8 1 L9.8 6.2 L15 8 L9.8 9.8 L8 15 L6.2 9.8 L1 8 L6.2 6.2 Z" fill="#d6b05c" stroke="#102a1f" stroke-width="0.8"/></svg>`;
+          svgInner = `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 0.8 L9.9 6.1 L15.2 8 L9.9 9.9 L8 15.2 L6.1 9.9 L0.8 8 L6.1 6.1 Z" fill="#eab308" stroke="#102a1f" stroke-width="0.8"/></svg>`;
+        } else if (p.kind === 'thistle') {
+          svgInner = `<svg width="15" height="16" viewBox="0 0 15 16"><path d="M4 7 L7.5 1.5 L11 7 Z" fill="#9d4edd"/><ellipse cx="7.5" cy="10" rx="4.2" ry="3.6" fill="#1b4332" stroke="#102a1f" stroke-width="0.8"/></svg>`;
+        } else if (p.kind === 'dust') {
+          svgInner = `<svg width="18" height="12" viewBox="0 0 18 12"><circle cx="6" cy="7" r="4" fill="#cbbf9e" fill-opacity="0.75"/><circle cx="11.5" cy="6" r="4.5" fill="#dfd5c0" fill-opacity="0.75"/></svg>`;
         } else {
-          svgInner = `<svg width="13" height="13" viewBox="0 0 14 14"><circle cx="7" cy="4.5" r="2.6" fill="#7b2cbf"/><circle cx="4.6" cy="8.2" r="2.4" fill="#9d4edd"/><circle cx="9.4" cy="8.2" r="2.4" fill="#6d3b7e"/></svg>`;
+          svgInner = `<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="4.2" r="2.8" fill="#7b2cbf"/><circle cx="4.4" cy="8.4" r="2.5" fill="#9d4edd"/><circle cx="9.6" cy="8.4" r="2.5" fill="#6d3b7e"/></svg>`;
         }
-        return `<div style="position:absolute; left:75px; top:76px; --tx:${p.tx}; --ty:${p.ty}; --rot:${p.rot}; animation: capParticleDrift 0.96s cubic-bezier(0.16, 1, 0.3, 1) ${p.delay} forwards; opacity:0;">${svgInner}</div>`;
+        return `<div style="position:absolute; left:100px; top:104px; --tx:${p.tx}; --ty:${p.ty}; --rot:${p.rot}; animation: capParticleDrift 1.45s cubic-bezier(0.16, 1, 0.3, 1) ${p.delay} forwards; opacity:0;">${svgInner}</div>`;
       }).join('');
 
       return `
-        <div style="position:relative; width:150px; height:150px; pointer-events:none; overflow:visible;">
-          <!-- Ground Dust & Brass Ripple -->
-          <div style="position:absolute; left:75px; top:96px; width:58px; height:24px; border-radius:50%; border:2.5px solid #b08938; background:rgba(176,137,56,0.20); animation: capGroundRipple 0.72s ease-out forwards;"></div>
+        <div style="position:relative; width:200px; height:200px; pointer-events:none; overflow:visible; transform:rotate(var(--map-counter-rot, 0deg)); transform-origin:100px 118px;">
+          <!-- Dual Highland Brass & Tartan Shockwave Rings (Smooth Zero-Flash Expand) -->
+          <div style="position:absolute; left:100px; top:124px; width:64px; height:28px; border-radius:50%; border:3px solid #b08938; background:rgba(176,137,56,0.22); animation: capGroundRipple 1.05s ease-out forwards;"></div>
+          <div style="position:absolute; left:100px; top:124px; width:74px; height:32px; border-radius:50%; border:2.5px dashed ${collar}; animation: capOuterTartanRing 1.35s ease-out 0.08s forwards; opacity:0;"></div>
 
-          <!-- Heather, Brass Star & Tartan Ribbon Burst -->
+          <!-- Heather, Scottish Thistle, Brass Star & Tartan Ribbon Rosette -->
           ${particleHtml}
 
-          <!-- Startled Leaping & Tumbling Three-Legged Wild Haggis -->
-          <div style="position:absolute; left:50px; top:56px; width:50px; height:46px; transform-origin:50% 55%; animation: capHaggisTumble 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;">
-            <svg viewBox="0 0 64 56" width="50" height="46" overflow="visible">
-              <!-- Three splayed startled legs -->
-              <line x1="17" y1="35" x2="9" y2="49" stroke="#3b291d" stroke-width="4.2" stroke-linecap="round"/>
-              <ellipse cx="8.5" cy="49.5" rx="4" ry="2.2" fill="#102a1f"/>
-              <line x1="31" y1="37" x2="31" y2="49" stroke="#3b291d" stroke-width="4" stroke-linecap="round"/>
-              <ellipse cx="31" cy="49.5" rx="3.8" ry="2.1" fill="#102a1f"/>
-              <line x1="44" y1="35" x2="53" y2="45" stroke="#3b291d" stroke-width="4" stroke-linecap="round"/>
-              <ellipse cx="53.5" cy="45.5" rx="3.8" ry="2.1" fill="#102a1f"/>
-              <!-- Fluffed shaggy peat body -->
-              <path d="M9 31 C6 16, 20 7, 35 8 C49 9, 57 18, 56 30 C55 38, 45 41, 31 41 C17 41, 10 37, 9 31 Z" fill="#5c4033" stroke="#2d1e15" stroke-width="2.2"/>
-              <path d="M19 10 L23 2 L29 9 L35 1 L40 9 L45 4 L47 11" fill="#5c4033" stroke="#2d1e15" stroke-width="1.8" stroke-linejoin="round"/>
-              <!-- Tartan collar -->
-              <path d="M39 11 L45 13 L41 39 L35 39 Z" fill="${collar}" stroke="#2d1e15" stroke-width="1.4"/>
-              <line x1="42" y1="12" x2="38" y2="39" stroke="${accent}" stroke-width="1.6"/>
-              <circle cx="40.5" cy="36" r="2.4" fill="#d6b05c" stroke="#2d1e15" stroke-width="1"/>
-              <!-- Wide startled eyes & surprised 'o' snout -->
-              <circle cx="47.5" cy="21" r="4.6" fill="#fffdf7" stroke="#2d1e15" stroke-width="1.4"/>
-              <circle cx="48.2" cy="21" r="1.7" fill="#102a1f"/>
-              <ellipse cx="55.5" cy="27.5" rx="2.5" ry="2.8" fill="#2d1e15"/>
+          <!-- High-Flying Acrobatic Three-Legged Wild Haggis -->
+          <div style="position:absolute; left:72px; top:80px; width:56px; height:52px; transform-origin:50% 55%; animation: capHaggisAcrobatics 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;">
+            <svg viewBox="0 0 64 56" width="56" height="52" overflow="visible">
+              <line x1="16" y1="34" x2="6" y2="50" stroke="#3b291d" stroke-width="4.4" stroke-linecap="round"/>
+              <ellipse cx="5.5" cy="50.5" rx="4.2" ry="2.3" fill="#102a1f"/>
+              <line x1="31" y1="37" x2="31" y2="51" stroke="#3b291d" stroke-width="4.1" stroke-linecap="round"/>
+              <ellipse cx="31" cy="51.5" rx="4" ry="2.2" fill="#102a1f"/>
+              <line x1="45" y1="34" x2="56" y2="45" stroke="#3b291d" stroke-width="4.1" stroke-linecap="round"/>
+              <ellipse cx="56.5" cy="45.5" rx="4" ry="2.2" fill="#102a1f"/>
+              <path d="M8 31 C5 15, 19 6, 35 7 C50 8, 58 18, 57 30 C56 39, 45 42, 31 42 C16 42, 9 38, 8 31 Z" fill="#5c4033" stroke="#2d1e15" stroke-width="2.3"/>
+              <path d="M17 10 L22 0 L28 8 L35 -1 L41 8 L47 2 L49 11" fill="#5c4033" stroke="#2d1e15" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M39 10 L46 12 L41 40 L34 40 Z" fill="${collar}" stroke="#2d1e15" stroke-width="1.5"/>
+              <line x1="42.5" y1="11" x2="37.5" y2="40" stroke="${accent}" stroke-width="1.8"/>
+              <circle cx="40.5" cy="36.5" r="2.7" fill="#eab308" stroke="#2d1e15" stroke-width="1"/>
+              <circle cx="48" cy="20.5" r="5.1" fill="#fffdf7" stroke="#2d1e15" stroke-width="1.5"/>
+              <circle cx="48.8" cy="20.5" r="1.8" fill="#102a1f"/>
+              <ellipse cx="56" cy="27.5" rx="2.7" ry="3.2" fill="#2d1e15"/>
             </svg>
           </div>
 
           <!-- Swooping Woven Ghillie's Landing Net -->
-          <div style="position:absolute; left:31px; top:38px; width:92px; height:74px; transform-origin:48% 68%; animation: capGhillieNet 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;">
-            <svg viewBox="0 0 92 74" width="92" height="74" overflow="visible">
-              <!-- Ash wood net handle & brass collar -->
-              <line x1="65" y1="45" x2="90" y2="20" stroke="#6b4423" stroke-width="5.5" stroke-linecap="round"/>
-              <line x1="65" y1="45" x2="70" y2="40" stroke="#d6b05c" stroke-width="6" stroke-linecap="round"/>
-              <!-- Translucent woven net bag dome -->
-              <path d="M12 52 C12 18, 68 18, 68 52 Z" fill="rgba(251, 247, 239, 0.30)" stroke="#4a3728" stroke-width="2"/>
-              <!-- Diamond mesh lines -->
-              <path d="M22 51 C24 30, 36 24, 40 23 M34 52 C36 30, 48 25, 52 27 M48 52 C50 34, 58 31, 61 35" fill="none" stroke="#dfd5c0" stroke-width="1.3" stroke-opacity="0.9"/>
-              <path d="M58 51 C56 30, 44 24, 40 23 M46 52 C44 30, 32 25, 28 27 M32 52 C30 34, 22 31, 19 35" fill="none" stroke="#dfd5c0" stroke-width="1.3" stroke-opacity="0.9"/>
-              <!-- Bentwood hoop rim -->
-              <ellipse cx="40" cy="52" rx="29" ry="7.5" fill="rgba(176, 137, 56, 0.14)" stroke="#4a2e16" stroke-width="3.2"/>
+          <div style="position:absolute; left:50px; top:60px; width:104px; height:84px; transform-origin:46% 68%; animation: capGhillieNetGrand 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;">
+            <svg viewBox="0 0 96 78" width="104" height="84" overflow="visible">
+              <line x1="66" y1="46" x2="94" y2="18" stroke="#6b4423" stroke-width="6" stroke-linecap="round"/>
+              <line x1="66" y1="46" x2="72" y2="40" stroke="#eab308" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M10 54 C10 16, 70 16, 70 54 Z" fill="rgba(251, 247, 239, 0.34)" stroke="#4a3728" stroke-width="2.2"/>
+              <path d="M20 53 C22 29, 35 22, 40 21 M33 54 C35 29, 48 24, 53 26 M48 54 C50 34, 59 30, 63 35" fill="none" stroke="#dfd5c0" stroke-width="1.4" stroke-opacity="0.95"/>
+              <path d="M60 53 C58 29, 45 22, 40 21 M47 54 C45 29, 32 24, 27 26 M32 54 C30 34, 21 30, 17 35" fill="none" stroke="#dfd5c0" stroke-width="1.4" stroke-opacity="0.95"/>
+              <ellipse cx="40" cy="54" rx="31" ry="8" fill="rgba(176, 137, 56, 0.16)" stroke="#4a2e16" stroke-width="3.5"/>
             </svg>
           </div>
 
-          <!-- Floating Parchment Capture Trophy Pill -->
-          <div style="position:absolute; left:75px; top:38px; white-space:nowrap; padding:3px 10px; border-radius:999px; background:#fbf7ef; border:2px solid ${collar}; color:#102a1f; font-size:11px; font-weight:900; box-shadow:0 4px 12px rgba(16,42,31,0.28); animation: capBadgeFloat 1.32s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards; opacity:0;">
-            Netted ${h.name}! +1
+          <!-- Popping Highland Gold Crest Star Above Net -->
+          <div style="position:absolute; left:100px; top:66px; animation: capCrestPop 1.75s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards; opacity:0;">
+            <svg width="28" height="28" viewBox="0 0 24 24">
+              <path d="M12 1.5 L14.8 8.4 L22.2 9.1 L16.5 13.9 L18.3 21.2 L12 17.3 L5.7 21.2 L7.5 13.9 L1.8 9.1 L9.2 8.4 Z" fill="#eab308" stroke="#102a1f" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Floating Highland Parchment & Tartan Trophy Ribbon -->
+          <div style="position:absolute; left:100px; top:56px; white-space:nowrap; padding:4px 12px; border-radius:999px; background:#fbf7ef; border:2.5px solid ${collar}; color:#102a1f; font-size:11px; font-weight:900; letter-spacing:0.02em; box-shadow:0 6px 16px rgba(16,42,31,0.34); animation: capBadgeFloat 1.95s cubic-bezier(0.16, 1, 0.3, 1) 0.12s forwards; opacity:0;">
+            ★ NETTED ${h.name.toUpperCase()}! • #${catchNum} ★
           </div>
         </div>`;
     }
@@ -1163,6 +1260,18 @@
     function formatDist(m) {
       if (!Number.isFinite(m)) return '--m';
       return m >= 1000 ? (m / 1000).toFixed(2) + 'km' : Math.round(m) + 'm';
+    }
+
+    function formatRouteKm(m) {
+      if (!Number.isFinite(m)) return '--.-- km';
+      const km = Math.max(0, m) / 1000;
+      return (km >= 10 ? km.toFixed(1) : km.toFixed(2)) + ' km';
+    }
+
+    function formatSpokenKm(m) {
+      const km = Math.max(0.01, (m || 0) / 1000);
+      const val = km >= 10 ? km.toFixed(1) : km.toFixed(2);
+      return `${val} kilometres`;
     }
 
     function formatSpokenDist(m) {
@@ -1230,7 +1339,7 @@
       window.addEventListener('appinstalled', () => {
         pwaState.deferredPrompt = null;
         updateInstallButtons();
-        showToast('Capture the Haggis Beta installed on your device!');
+        showToast('Capture the Haggis installed on your device!');
       });
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
@@ -1351,6 +1460,8 @@
         currentTileLayer = layer;
         layer.addTo(map);
         layer.bringToBack();
+        const attrEl = document.getElementById('mapAttribFixed');
+        if (attrEl && src.opts && src.opts.attribution) attrEl.textContent = src.opts.attribution;
         if (idx + 1 < chain.length) {
           tileWatchdogTimer = setTimeout(() => { if (!loadedAny) failover(); }, 2800);
         }
@@ -1365,10 +1476,261 @@
       setTimeout(() => map && map.invalidateSize({ pan: false }), 500);
     }
 
+    function setMapBearing(deg) {
+      const norm = ((Number(deg) || 0) % 360 + 360) % 360;
+      state.mapBearingDeg = norm;
+      const mapEl = document.getElementById('map');
+      if (mapEl) {
+        mapEl.style.transform = norm === 0 ? 'none' : `rotate(${(-norm).toFixed(2)}deg)`;
+      }
+      document.documentElement.style.setProperty('--map-counter-rot', `${norm.toFixed(2)}deg`);
+      updateCompassHudUi();
+    }
+
+    function updateCompassHudUi() {
+      const needle = document.getElementById('compassNeedleWrap');
+      const lbl = document.getElementById('lblCompassMode');
+      const btn = document.getElementById('btnCompassMode');
+      if (needle) {
+        needle.style.transform = `rotate(${(-state.mapBearingDeg).toFixed(1)}deg)`;
+      }
+      if (!lbl || !btn) return;
+      if (cfg.headingUp) {
+        lbl.textContent = 'Head Up';
+        btn.classList.add('border-[#1b4332]');
+      } else if (Math.abs(signedAngleDiff(state.mapBearingDeg, 0)) <= 1.5) {
+        lbl.textContent = 'North Up';
+        btn.classList.remove('border-[#1b4332]');
+      } else {
+        lbl.textContent = `${Math.round(state.mapBearingDeg)}°`;
+        btn.classList.remove('border-[#1b4332]');
+      }
+    }
+
+    function applyHeadingUpMode(enabled, announceToast) {
+      cfg.headingUp = Boolean(enabled);
+      const c1 = document.getElementById('chkSetupHeadingUp');
+      const c2 = document.getElementById('chkLiveHeadingUp');
+      if (c1) c1.checked = cfg.headingUp;
+      if (c2) c2.checked = cfg.headingUp;
+
+      if (cfg.headingUp) {
+        if (state.runner.headingConfident) setMapBearing(state.runner.heading);
+        if (state.running && state.viewMode === 'free') {
+          state.viewMode = 'runner';
+          updateViewButtonLabel();
+          frameMapForView();
+        }
+        if (announceToast) showToast('Auto-Rotate ON — Forward is Up');
+      } else {
+        setMapBearing(0);
+        if (announceToast) showToast('Map Reset to North-Up');
+      }
+      updateCompassHudUi();
+    }
+
+    function rotateScreenDeltaToMap(dxScreen, dyScreen) {
+      const a = toRad(state.mapBearingDeg);
+      const cosA = Math.cos(a), sinA = Math.sin(a);
+      return {
+        x: dxScreen * cosA - dyScreen * sinA,
+        y: dxScreen * sinA + dyScreen * cosA
+      };
+    }
+
+    function screenPointToMapLatLng(clientX, clientY) {
+      const mapEl = document.getElementById('map');
+      if (!map || !mapEl) return null;
+      const vx = clientX - window.innerWidth * 0.5;
+      const vy = clientY - window.innerHeight * 0.5;
+      const local = rotateScreenDeltaToMap(vx, vy);
+      const cx = mapEl.clientWidth * 0.5 + local.x;
+      const cy = mapEl.clientHeight * 0.5 + local.y;
+      return map.containerPointToLatLng([cx, cy]);
+    }
+
+    function bindRotatableMapGestures() {
+      const vp = document.getElementById('mapViewport');
+      if (!vp) return;
+
+      const isInteractiveMarkerTarget = (el) =>
+        Boolean(el && el.closest && (el.closest('.haggis-div-icon') || el.closest('.leaflet-control')));
+
+      let mode = 'none'; // 'none' | 'pan1' | 'pinch2' | 'mouse'
+      let startX = 0, startY = 0, lastX = 0, lastY = 0, moved = false;
+      let prevMidX = 0, prevMidY = 0, startDist = 1, startZoom = 15, prevAngleRad = 0;
+      let accumTwistDeg = 0, twistUnlocked = false, mouseRotateMode = false;
+
+      vp.addEventListener('touchstart', (e) => {
+        if (!map || state.pocketLocked) return;
+        if (e.touches.length === 1) {
+          if (isInteractiveMarkerTarget(e.target)) { mode = 'none'; return; }
+          const t = e.touches[0];
+          mode = 'pan1';
+          startX = lastX = t.clientX;
+          startY = lastY = t.clientY;
+          moved = false;
+        } else if (e.touches.length >= 2) {
+          const t1 = e.touches[0], t2 = e.touches[1];
+          mode = 'pinch2';
+          moved = true;
+          prevMidX = (t1.clientX + t2.clientX) * 0.5;
+          prevMidY = (t1.clientY + t2.clientY) * 0.5;
+          startDist = Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+          startZoom = map.getZoom();
+          prevAngleRad = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
+          accumTwistDeg = 0;
+          twistUnlocked = !cfg.headingUp && Math.abs(signedAngleDiff(state.mapBearingDeg, 0)) > 1.5;
+        }
+      }, { passive: true });
+
+      vp.addEventListener('touchmove', (e) => {
+        if (!map || state.pocketLocked || mode === 'none') return;
+        if (mode === 'pan1' && e.touches.length === 1) {
+          const t = e.touches[0];
+          const dx = t.clientX - lastX;
+          const dy = t.clientY - lastY;
+          if (!moved && Math.hypot(t.clientX - startX, t.clientY - startY) > 6) {
+            moved = true;
+            if (!state.suppressPanUnlock && state.running) {
+              state.viewMode = 'free';
+              updateViewButtonLabel();
+            }
+          }
+          if (moved) {
+            e.preventDefault();
+            const dLocal = rotateScreenDeltaToMap(dx, dy);
+            map.panBy([-dLocal.x, -dLocal.y], { animate: false });
+          }
+          lastX = t.clientX;
+          lastY = t.clientY;
+        } else if (e.touches.length >= 2) {
+          e.preventDefault();
+          const t1 = e.touches[0], t2 = e.touches[1];
+          const midX = (t1.clientX + t2.clientX) * 0.5;
+          const midY = (t1.clientY + t2.clientY) * 0.5;
+          const curDist = Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+          const curAngleRad = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
+
+          // 1. Two-finger midpoint pan
+          const dMid = rotateScreenDeltaToMap(midX - prevMidX, midY - prevMidY);
+          if (Math.abs(dMid.x) > 0.3 || Math.abs(dMid.y) > 0.3) {
+            map.panBy([-dMid.x, -dMid.y], { animate: false });
+          }
+
+          // 2. Smooth two-finger pinch zoom
+          const targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), startZoom + Math.log2(curDist / startDist)));
+          if (Math.abs(targetZoom - map.getZoom()) >= 0.06) {
+            map.setZoom(targetZoom, { animate: false });
+          }
+
+          // 3. Smooth two-finger twist rotation
+          const dDeg = signedAngleDiff(toDeg(curAngleRad), toDeg(prevAngleRad));
+          accumTwistDeg += dDeg;
+          if (!twistUnlocked && Math.abs(accumTwistDeg) >= 5.5) {
+            twistUnlocked = true;
+            if (cfg.headingUp) {
+              cfg.headingUp = false;
+              const c1 = document.getElementById('chkSetupHeadingUp');
+              const c2 = document.getElementById('chkLiveHeadingUp');
+              if (c1) c1.checked = false;
+              if (c2) c2.checked = false;
+            }
+          }
+          if (twistUnlocked && Math.abs(dDeg) < 65) {
+            setMapBearing(state.mapBearingDeg - dDeg);
+          }
+
+          prevMidX = midX;
+          prevMidY = midY;
+          prevAngleRad = curAngleRad;
+        }
+      }, { passive: false });
+
+      const finishTouch = (e) => {
+        if (mode === 'pan1' && !moved && state.running && cfg.indoorSim) {
+          const ll = screenPointToMapLatLng(startX, startY);
+          if (ll) applyRunnerPosition(ll.lat, ll.lng, 6, null, true, 3.3);
+        }
+        if (e.touches && e.touches.length === 1) {
+          const t = e.touches[0];
+          mode = 'pan1';
+          startX = lastX = t.clientX;
+          startY = lastY = t.clientY;
+          moved = true;
+        } else if (!e.touches || e.touches.length === 0) {
+          mode = 'none';
+        }
+      };
+      vp.addEventListener('touchend', finishTouch, { passive: true });
+      vp.addEventListener('touchcancel', finishTouch, { passive: true });
+
+      // Desktop Mouse Drag (Pan) & Shift/Right-Click Drag (Rotate)
+      vp.addEventListener('mousedown', (e) => {
+        if (!map || state.pocketLocked || isInteractiveMarkerTarget(e.target)) return;
+        if (e.button !== 0 && e.button !== 2) return;
+        mode = 'mouse';
+        mouseRotateMode = (e.button === 2 || e.shiftKey);
+        startX = lastX = e.clientX;
+        startY = lastY = e.clientY;
+        moved = false;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (mode !== 'mouse' || !map) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 5) {
+          moved = true;
+          if (!mouseRotateMode && !state.suppressPanUnlock && state.running) {
+            state.viewMode = 'free';
+            updateViewButtonLabel();
+          }
+        }
+        if (moved) {
+          if (mouseRotateMode) {
+            if (cfg.headingUp) {
+              cfg.headingUp = false;
+              const c1 = document.getElementById('chkSetupHeadingUp');
+              const c2 = document.getElementById('chkLiveHeadingUp');
+              if (c1) c1.checked = false;
+              if (c2) c2.checked = false;
+            }
+            setMapBearing(state.mapBearingDeg - dx * 0.45);
+          } else {
+            const dLocal = rotateScreenDeltaToMap(dx, dy);
+            map.panBy([-dLocal.x, -dLocal.y], { animate: false });
+          }
+        }
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (mode === 'mouse') {
+          if (!moved && !mouseRotateMode && state.running && cfg.indoorSim) {
+            const ll = screenPointToMapLatLng(startX, startY);
+            if (ll) applyRunnerPosition(ll.lat, ll.lng, 6, null, true, 3.3);
+          }
+          mode = 'none';
+        }
+      });
+      vp.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
     function initMap() {
       if (map || !window.L) return;
-      map = L.map('map', { zoomControl: false, attributionControl: true, preferCanvas: true })
-        .setView([state.runner.lat, state.runner.lng], 15);
+      map = L.map('map', {
+        zoomControl: false,
+        attributionControl: false,
+        preferCanvas: true,
+        dragging: false,
+        touchZoom: false,
+        boxZoom: false,
+        doubleClickZoom: true,
+        scrollWheelZoom: true,
+        zoomSnap: 0.25
+      }).setView([state.runner.lat, state.runner.lng], 15);
       setMapLayer(cfg.mapLayer);
 
       arenaCircle = L.circle([state.arenaCenter.lat, state.arenaCenter.lng], {
@@ -1385,24 +1747,14 @@
         zIndexOffset: 900, interactive: false
       }).addTo(map);
 
-      map.on('dragstart', () => {
-        if (!state.suppressPanUnlock && state.running) {
-          state.viewMode = 'free';
-          updateViewButtonLabel();
-        }
-      });
-
-      map.on('click', (e) => {
-        if (state.running && cfg.indoorSim) {
-          applyRunnerPosition(e.latlng.lat, e.latlng.lng, 6, null, true, 3.3);
-        }
-      });
+      bindRotatableMapGestures();
 
       const mapEl = document.getElementById('map');
       if (window.ResizeObserver && mapEl) {
         new ResizeObserver(() => { if (map) map.invalidateSize({ pan: false }); }).observe(mapEl);
       }
       refreshMapSize();
+      setMapBearing(state.mapBearingDeg);
     }
 
     /* =========================================================================
@@ -1497,11 +1849,31 @@
         updateGpsUi('GPS Locked ✓', true, accuracyM);
       }
 
+      const blendRunnerHeading = (newDeg, weight) => {
+        const rad = toRad(newDeg);
+        if (!state.runner.headingConfident || weight >= 0.99) {
+          state.runner.headingSin = Math.sin(rad);
+          state.runner.headingCos = Math.cos(rad);
+        } else {
+          state.runner.headingSin = state.runner.headingSin * (1 - weight) + Math.sin(rad) * weight;
+          state.runner.headingCos = state.runner.headingCos * (1 - weight) + Math.cos(rad) * weight;
+        }
+        state.runner.heading = (toDeg(Math.atan2(state.runner.headingSin, state.runner.headingCos)) + 360) % 360;
+      };
+
       const minJitter = isSimStep ? 0.5 : Math.max(3.2, Math.min((accuracyM || 12) * 0.32, 12));
       if (dM >= minJitter && dM < 250) {
         const calcBrng = bearingDeg(prevLat, prevLng, lat, lng);
-        state.runner.heading = (Number.isFinite(gpsHeading) && gpsHeading >= 0) ? gpsHeading : calcBrng;
-        if (isSimStep || dM >= 5.5) state.runner.headingConfident = true;
+        let rawBrng = calcBrng;
+        if (Number.isFinite(gpsHeading) && gpsHeading >= 0 && Number.isFinite(gpsSpeed) && gpsSpeed >= 1.1) {
+          // Blend OS sensor heading with true GPS ground stride vector
+          const s = Math.sin(toRad(calcBrng)) * 0.55 + Math.sin(toRad(gpsHeading)) * 0.45;
+          const c = Math.cos(toRad(calcBrng)) * 0.55 + Math.cos(toRad(gpsHeading)) * 0.45;
+          rawBrng = (toDeg(Math.atan2(s, c)) + 360) % 360;
+        }
+        const alpha = isSimStep ? 1.0 : Math.min(0.86, Math.max(0.34, dM / 13));
+        blendRunnerHeading(rawBrng, alpha);
+        if (isSimStep || dM >= 4.5) state.runner.headingConfident = true;
 
         if (state.running && !state.paused) {
           state.runDistM += dM;
@@ -1516,8 +1888,8 @@
           }
           checkKilometerSplit();
         }
-      } else if (Number.isFinite(gpsHeading) && gpsHeading >= 0 && Number.isFinite(gpsSpeed) && gpsSpeed >= 0.6) {
-        state.runner.heading = gpsHeading;
+      } else if (Number.isFinite(gpsHeading) && gpsHeading >= 0 && Number.isFinite(gpsSpeed) && gpsSpeed >= 0.8) {
+        blendRunnerHeading(gpsHeading, 0.55);
         state.runner.headingConfident = true;
       }
 
@@ -1993,12 +2365,13 @@
       }
     }
 
-    function findClosestSegment(lat, lng, maxSearchM, requireRunnerComp) {
+    function findClosestSegment(lat, lng, maxSearchM, requireRunnerComp, preferHeadingDeg) {
       if (state.validNodeCount < 4) return null;
       const cosLat = Math.max(0.2, Math.cos(toRad(lat)));
       const searchM = maxSearchM || 3500;
       const maxDegLat = searchM / 110540, maxDegLng = searchM / (111320 * cosLat);
-      let best = null, bestDistSq = searchM * searchM;
+      const useHeadingBias = Number.isFinite(preferHeadingDeg);
+      let best = null, bestScore = searchM;
 
       for (const [id, a] of state.graphNodes) {
         if (!a.valid || (requireRunnerComp && !a.inRunnerComp)) continue;
@@ -2014,14 +2387,21 @@
           const lenSq = dx * dx + dy * dy;
           const t = Math.max(0, Math.min(1, lenSq > 0.01 ? (-(ax * dx + ay * dy) / lenSq) : 0));
           const px = ax + t * dx, py = ay + t * dy;
-          const dSq = px * px + py * py;
-          if (dSq < bestDistSq) {
-            bestDistSq = dSq;
-            best = { fromNode: a, toNode: b, t, edgeLen: ed.dist, bearing: ed.bearing, edge: ed, snapDistM: Math.sqrt(dSq) };
+          const trueDist = Math.sqrt(px * px + py * py);
+          let score = trueDist;
+          if (useHeadingBias && trueDist < 45) {
+            // Penalize perpendicular side-street mouths by up to +11m so GPS drift doesn't snap runner off their main street
+            const axisDiff = Math.abs(signedAngleDiff(ed.bearing, preferHeadingDeg));
+            const acuteDiff = Math.min(axisDiff, 180 - axisDiff);
+            score += (acuteDiff / 90) * 11;
+          }
+          if (score < bestScore) {
+            bestScore = score;
+            best = { fromNode: a, toNode: b, t, edgeLen: ed.dist, bearing: ed.bearing, edge: ed, snapDistM: trueDist };
           }
         }
       }
-      if (!best && requireRunnerComp) return findClosestSegment(lat, lng, searchM, false);
+      if (!best && requireRunnerComp) return findClosestSegment(lat, lng, searchM, false, preferHeadingDeg);
       return best;
     }
 
@@ -2289,7 +2669,7 @@
           h.spottedLat = h.lat; h.spottedLng = h.lng; h.spottedAtMs = nowMs;
         }
         const secAgo = Math.max(1, Math.round((nowMs - h.spottedAtMs) / 1000));
-        const html = `<div style="padding:2px 7px; border-radius:10px; background:#6d3b7e; color:#fbf7ef; border:1.5px solid #fbf7ef; font-size:10px; font-weight:800; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,0.25);">${h.name} • Spotted ${secAgo}s ago</div>`;
+        const html = `<div style="transform:rotate(var(--map-counter-rot, 0deg)); padding:2px 7px; border-radius:10px; background:#6d3b7e; color:#fbf7ef; border:1.5px solid #fbf7ef; font-size:10px; font-weight:800; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,0.25);">${h.name} • Spotted ${secAgo}s ago</div>`;
         if (!h.spottedMarker && map) {
           h.spottedMarker = L.marker([h.spottedLat, h.spottedLng], {
             icon: L.divIcon({ className: 'spotted-div-icon', html, iconSize: [130, 24], iconAnchor: [65, 12] }), interactive: false
@@ -2397,7 +2777,7 @@
         h.lat = nextPos.lat; h.lng = nextPos.lng;
       }
 
-      const sinH = Math.sin(toRad(h.heading));
+      const sinH = Math.sin(toRad(h.heading - state.mapBearingDeg));
       if (Math.abs(sinH) > 0.22) h.facingLeft = sinH < 0;
 
       const stepActual = spd * dt;
@@ -2512,51 +2892,88 @@
     }
 
     function playHighlandCatchFlourish() {
-      if (!cfg.turnVoice) return;
+      if (!canSpeakAlerts()) return;
       const ctx = ensureAudioCtx();
       if (!ctx) return;
       try {
         const now = ctx.currentTime;
 
-        // 1. Soft landing-net swoop whoosh (0.00s - 0.16s filtered noise sweep)
-        const bufLen = Math.floor(ctx.sampleRate * 0.17);
+        // 1. Swooping ash-wood landing net whoosh (0.00s - 0.19s)
+        const bufLen = Math.floor(ctx.sampleRate * 0.20);
         const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
         const data = noiseBuf.getChannelData(0);
-        for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+        for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufLen, 1.3);
         const noiseSrc = ctx.createBufferSource();
         noiseSrc.buffer = noiseBuf;
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(920, now);
-        bp.frequency.exponentialRampToValueAtTime(320, now + 0.16);
-        bp.Q.setValueAtTime(1.8, now);
+        bp.frequency.setValueAtTime(1050, now);
+        bp.frequency.exponentialRampToValueAtTime(290, now + 0.18);
+        bp.Q.setValueAtTime(1.7, now);
         const nGain = ctx.createGain();
         nGain.gain.setValueAtTime(0.001, now);
-        nGain.gain.linearRampToValueAtTime(0.11, now + 0.03);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        nGain.gain.linearRampToValueAtTime(0.14, now + 0.035);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
         noiseSrc.connect(bp);
         bp.connect(nGain);
         nGain.connect(ctx.destination);
         noiseSrc.start(now);
-        noiseSrc.stop(now + 0.17);
+        noiseSrc.stop(now + 0.20);
 
-        // 2. Warm Highland pentatonic folk catch flourish (D5 -> E5 -> A5 -> D6)
-        const notes = [587.33, 659.25, 880.0, 1174.66];
-        const durs  = [0.09,   0.09,   0.11,  0.24];
+        // 2. Warm Highland bodhran frame-drum double tap (0.05s & 0.21s)
+        [0.05, 0.21].forEach((offset, idx) => {
+          const dOsc = ctx.createOscillator();
+          const dGain = ctx.createGain();
+          dOsc.type = 'sine';
+          dOsc.frequency.setValueAtTime(idx === 0 ? 128 : 142, now + offset);
+          dOsc.frequency.exponentialRampToValueAtTime(58, now + offset + 0.11);
+          dGain.gain.setValueAtTime(0.001, now + offset);
+          dGain.gain.linearRampToValueAtTime(idx === 0 ? 0.22 : 0.26, now + offset + 0.008);
+          dGain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+          dOsc.connect(dGain);
+          dGain.connect(ctx.destination);
+          dOsc.start(now + offset);
+          dOsc.stop(now + offset + 0.13);
+        });
+
+        // 3. Lively Scottish reel grace-note run (D5 -> grace A5 -> E5 -> F#5 -> A5 -> B5 -> triumphant D6 + A5 fifth!)
+        const melody = [
+          { f: 587.33, dur: 0.075, vol: 0.17 }, // D5
+          { f: 880.00, dur: 0.045, vol: 0.13 }, // Highland grace note A5
+          { f: 659.25, dur: 0.085, vol: 0.18 }, // E5
+          { f: 739.99, dur: 0.085, vol: 0.18 }, // F#5
+          { f: 880.00, dur: 0.095, vol: 0.20 }, // A5
+          { f: 987.77, dur: 0.095, vol: 0.20 }, // B5
+          { f: 1174.66, dur: 0.34, vol: 0.22, fifth: 880.00 } // D6 + A5 chord resolve
+        ];
         let t = now + 0.04;
-        notes.forEach((freq, idx) => {
+        melody.forEach((n) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = idx === notes.length - 1 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(freq, t);
+          osc.type = n.fifth ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(n.f, t);
           gain.gain.setValueAtTime(0.001, t);
-          gain.gain.linearRampToValueAtTime(0.18, t + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + durs[idx]);
+          gain.gain.linearRampToValueAtTime(n.vol, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(t);
-          osc.stop(t + durs[idx] + 0.02);
-          t += durs[idx] * 0.86;
+          osc.stop(t + n.dur + 0.02);
+
+          if (n.fifth) {
+            const hOsc = ctx.createOscillator();
+            const hGain = ctx.createGain();
+            hOsc.type = 'triangle';
+            hOsc.frequency.setValueAtTime(n.fifth, t);
+            hGain.gain.setValueAtTime(0.001, t);
+            hGain.gain.linearRampToValueAtTime(0.11, t + 0.02);
+            hGain.gain.exponentialRampToValueAtTime(0.001, t + n.dur);
+            hOsc.connect(hGain);
+            hGain.connect(ctx.destination);
+            hOsc.start(t);
+            hOsc.stop(t + n.dur + 0.02);
+          }
+          t += n.dur * 0.88;
         });
       } catch (_) {}
     }
@@ -2648,26 +3065,52 @@
       return fromNode.edges.find((e) => e.toId === toNode.id) || null;
     }
 
+    function collapseMicroJogs(rawLegs) {
+      if (rawLegs.length < 3) return rawLegs;
+      const out = [rawLegs[0]];
+      let i = 1;
+      while (i < rawLegs.length) {
+        const cur = rawLegs[i];
+        if (i < rawLegs.length - 1 && cur.dist < 11) {
+          const prev = out[out.length - 1];
+          const next = rawLegs[i + 1];
+          // Absorb <11m pavement-to-road kerb steps when net travel continues straight (<26 deg)
+          if (Math.abs(signedAngleDiff(next.bearing, prev.bearing)) < 26) {
+            out.push({
+              ...next,
+              dist: next.dist + cur.dist,
+              atNode: cur.atNode || next.atNode
+            });
+            i += 2;
+            continue;
+          }
+        }
+        out.push(cur);
+        i++;
+      }
+      return out;
+    }
+
     function computeTurnByTurnPlan(target) {
       const directDist = haversineM(state.runner.lat, state.runner.lng, target.lat, target.lng);
       const directBrng = bearingDeg(state.runner.lat, state.runner.lng, target.lat, target.lng);
 
       const buildOffRoadFallback = () => {
         const rel = signedAngleDiff(directBrng, state.runner.heading);
-        let icon = 'straight', action = 'Continue straight ahead', headline = 'STRAIGHT AHEAD';
+        let icon = 'straight', action = 'Continue straight ahead', headline = `STRAIGHT • ${formatRouteKm(directDist)}`;
         if (!state.runner.headingConfident) {
           action = `Head ${bearingToCompass8(directBrng)}`;
-          headline = `HEAD ${bearingToCompass8(directBrng).toUpperCase()}`;
-        } else if (Math.abs(rel) > 135) {
-          icon = 'uturn'; action = 'Turn around and head back'; headline = 'TURN AROUND';
+          headline = `HEAD ${bearingToCompass8(directBrng).toUpperCase()} • ${formatRouteKm(directDist)}`;
+        } else if (Math.abs(rel) > 125) {
+          icon = 'uturn'; action = 'Turn around and head back'; headline = `TURN AROUND • ${formatRouteKm(directDist)}`;
         } else if (rel <= -50) {
-          icon = 'left'; action = 'Turn left'; headline = 'TURN LEFT';
+          icon = 'left'; action = 'Turn left'; headline = `TURN LEFT • ${formatRouteKm(directDist)}`;
         } else if (rel <= -20) {
-          icon = 'slight-left'; action = 'Bear slightly left'; headline = 'BEAR LEFT';
+          icon = 'slight-left'; action = 'Bear slightly left'; headline = `BEAR LEFT • ${formatRouteKm(directDist)}`;
         } else if (rel >= 50) {
-          icon = 'right'; action = 'Turn right'; headline = 'TURN RIGHT';
+          icon = 'right'; action = 'Turn right'; headline = `TURN RIGHT • ${formatRouteKm(directDist)}`;
         } else if (rel >= 20) {
-          icon = 'slight-right'; action = 'Bear slightly right'; headline = 'BEAR RIGHT';
+          icon = 'slight-right'; action = 'Bear slightly right'; headline = `BEAR RIGHT • ${formatRouteKm(directDist)}`;
         }
         return {
           onNetwork: false,
@@ -2675,18 +3118,19 @@
           nextDistM: directDist,
           icon,
           headline,
-          streetLabel: `Toward ${target.name}`,
+          streetLabel: `Direct trail toward ${target.name}`,
           coords: [[state.runner.lat, state.runner.lng], [target.lat, target.lng]],
           turnLatLng: null,
           maneuvers: [],
           directBrng,
-          spokenSummary: `${action} for ${formatSpokenDist(directDist)} toward ${target.name}.`
+          spokenSummary: `${action} for ${formatSpokenKm(directDist)} toward ${target.name}.`
         };
       };
 
       if (cfg.navMode !== 'paths' || state.validNodeCount < 4) return buildOffRoadFallback();
 
-      const rSeg = findClosestSegment(state.runner.lat, state.runner.lng, 420, true);
+      const preferH = state.runner.headingConfident ? state.runner.heading : undefined;
+      const rSeg = findClosestSegment(state.runner.lat, state.runner.lng, 420, true, preferH);
       if (!rSeg || rSeg.snapDistM > 220) return buildOffRoadFallback();
 
       let tFrom = null, tTo = null, tFrac = 0, tLen = 1, tEdgeMeta = null;
@@ -2710,7 +3154,7 @@
       const tLat = tFrom.lat + tFrac * (tTo.lat - tFrom.lat);
       const tLng = tFrom.lng + tFrac * (tTo.lng - tFrom.lng);
 
-      const legs = [];
+      const rawLegs = [];
       const coords = [[rLat, rLng]];
 
       const sameFwd = (rSeg.fromNode.id === tFrom.id && rSeg.toNode.id === tTo.id);
@@ -2721,13 +3165,27 @@
         const segD = Math.max(1, Math.abs(targetTOnR - rSeg.t) * rSeg.edgeLen);
         const segBrng = bearingDeg(rLat, rLng, tLat, tLng);
         const meta = rSeg.edge || { name: null, kind: 'path', label: 'this path' };
-        legs.push({ dist: segD, bearing: segBrng, name: meta.name, kind: meta.kind, label: meta.label, atNode: null });
+        rawLegs.push({ dist: segD, bearing: segBrng, name: meta.name, kind: meta.kind, label: meta.label, atNode: null });
         coords.push([tLat, tLng]);
       } else {
         const dStartA = rSeg.t * rSeg.edgeLen;
         const dStartB = (1 - rSeg.t) * rSeg.edgeLen;
         const dEndA = tFrac * tLen;
         const dEndB = (1 - tFrac) * tLen;
+
+        // Forward-stride bias: penalize reversing 180 deg behind the runner by 38m so A* prefers forward junctions
+        let penA = 0, penB = 0;
+        if (state.runner.headingConfident) {
+          const brngToA = dStartA > 0.4
+            ? bearingDeg(rLat, rLng, rSeg.fromNode.lat, rSeg.fromNode.lng)
+            : (rSeg.bearing + 180) % 360;
+          const brngToB = dStartB > 0.4
+            ? bearingDeg(rLat, rLng, rSeg.toNode.lat, rSeg.toNode.lng)
+            : rSeg.bearing;
+          if (Math.abs(signedAngleDiff(brngToA, state.runner.heading)) > 105) penA = 38;
+          if (Math.abs(signedAngleDiff(brngToB, state.runner.heading)) > 105) penB = 38;
+          if (penA > 0 && penB > 0) { penA = 0; penB = 0; }
+        }
 
         const gScore = new Map();
         const cameFrom = new Map();
@@ -2738,8 +3196,8 @@
           const h = Math.max(0, haversineM(node.lat, node.lng, tLat, tLng) - 1);
           open.push({ id: node.id, g: g0, f: g0 + h });
         };
-        seed(rSeg.fromNode, dStartA);
-        if (rSeg.toNode.id !== rSeg.fromNode.id) seed(rSeg.toNode, dStartB);
+        seed(rSeg.fromNode, dStartA + penA);
+        if (rSeg.toNode.id !== rSeg.fromNode.id) seed(rSeg.toNode, dStartB + penB);
 
         let bestTotal = Infinity, bestGoalId = null, expansions = 0;
 
@@ -2799,7 +3257,7 @@
         const rMeta = rSeg.edge || { name: null, kind: 'path', label: 'the path' };
         const dFirst = haversineM(rLat, rLng, n0.lat, n0.lng);
         if (dFirst > 1.2) {
-          legs.push({ dist: dFirst, bearing: bearingDeg(rLat, rLng, n0.lat, n0.lng), name: rMeta.name, kind: rMeta.kind, label: rMeta.label, atNode: null });
+          rawLegs.push({ dist: dFirst, bearing: bearingDeg(rLat, rLng, n0.lat, n0.lng), name: rMeta.name, kind: rMeta.kind, label: rMeta.label, atNode: null });
         }
         coords.push([n0.lat, n0.lng]);
 
@@ -2807,7 +3265,7 @@
           const a = state.graphNodes.get(chainIds[i]);
           const b = state.graphNodes.get(chainIds[i + 1]);
           const ed = getEdgeBetween(a, b) || { dist: haversineM(a.lat, a.lng, b.lat, b.lng), bearing: bearingDeg(a.lat, a.lng, b.lat, b.lng), name: null, kind: 'path', label: 'the path' };
-          legs.push({ dist: ed.dist, bearing: ed.bearing, name: ed.name, kind: ed.kind, label: ed.label, atNode: a });
+          rawLegs.push({ dist: ed.dist, bearing: ed.bearing, name: ed.name, kind: ed.kind, label: ed.label, atNode: a });
           coords.push([b.lat, b.lng]);
         }
 
@@ -2815,19 +3273,36 @@
         const tMeta = tEdgeMeta || { name: null, kind: 'path', label: 'the path' };
         const dLast = haversineM(nk.lat, nk.lng, tLat, tLng);
         if (dLast > 1.2) {
-          legs.push({ dist: dLast, bearing: bearingDeg(nk.lat, nk.lng, tLat, tLng), name: tMeta.name, kind: tMeta.kind, label: tMeta.label, atNode: nk });
+          rawLegs.push({ dist: dLast, bearing: bearingDeg(nk.lat, nk.lng, tLat, tLng), name: tMeta.name, kind: tMeta.kind, label: tMeta.label, atNode: nk });
         }
         coords.push([tLat, tLng]);
       }
 
+      const legs = collapseMicroJogs(rawLegs);
       if (legs.length === 0) return buildOffRoadFallback();
 
       const totalDistM = legs.reduce((acc, l) => acc + l.dist, 0);
+      const startRoadLabel = legs[0].label;
+      const startBearing = legs[0].bearing;
+
+      // Detect backward initial leg (>110 deg off runner's stride) immediately so left/right never invert!
+      const wrongWay = state.runner.headingConfident &&
+                       Math.abs(signedAngleDiff(startBearing, state.runner.heading)) > 110 &&
+                       totalDistM > 14;
+
       const maneuvers = [];
       let cumDist = legs[0].dist;
 
       const smoothedBearingIn = (idx) => {
-        let sx = 0, sy = 0, rem = 18;
+        // When right at the first junction (<15m) and moving forward, anchor incoming bearing to runner's real body heading!
+        if (idx === 0 && legs[0].dist < 15 && state.runner.headingConfident && !wrongWay) {
+          if (legs[0].dist < 7) return state.runner.heading;
+          const wRun = (15 - legs[0].dist) / 8;
+          const sx = Math.sin(toRad(state.runner.heading)) * wRun + Math.sin(toRad(legs[0].bearing)) * (1 - wRun);
+          const sy = Math.cos(toRad(state.runner.heading)) * wRun + Math.cos(toRad(legs[0].bearing)) * (1 - wRun);
+          return (toDeg(Math.atan2(sx, sy)) + 360) % 360;
+        }
+        let sx = 0, sy = 0, rem = 20;
         for (let j = idx; j >= 0 && rem > 0; j--) {
           const w = Math.min(rem, legs[j].dist);
           sx += Math.sin(toRad(legs[j].bearing)) * w;
@@ -2838,7 +3313,7 @@
       };
 
       const smoothedBearingOut = (idx) => {
-        let sx = 0, sy = 0, rem = 18;
+        let sx = 0, sy = 0, rem = 20;
         for (let j = idx; j < legs.length && rem > 0; j++) {
           if (j > idx && legs[j].atNode && legs[j].atNode.edges.length >= 3) break;
           const w = Math.min(rem, legs[j].dist);
@@ -2866,7 +3341,7 @@
           if (absT > 130) {
             type = turn < 0 ? 'sharp-left' : 'sharp-right';
             verb = turn < 0 ? 'Turn sharply left' : 'Turn sharply right';
-          } else if (absT >= 50) {
+          } else if (absT >= 48) {
             type = turn < 0 ? 'left' : 'right';
             verb = turn < 0 ? 'Turn left' : 'Turn right';
           } else if (absT >= 22) {
@@ -2876,7 +3351,7 @@
             let altForkDelta = null;
             for (const ed of node.edges) {
               const dAlt = signedAngleDiff(ed.bearing, bIn);
-              if (Math.abs(dAlt - turn) > 14 && Math.abs(dAlt) < 44) {
+              if (Math.abs(dAlt - turn) > 15 && Math.abs(dAlt) < 44) {
                 altForkDelta = dAlt;
                 break;
               }
@@ -2896,7 +3371,7 @@
 
           if (type && verb) {
             const lastM = maneuvers[maneuvers.length - 1];
-            if (!lastM || cumDist - lastM.distFromRunner >= 7) {
+            if (!lastM || cumDist - lastM.distFromRunner >= 8) {
               maneuvers.push({
                 key: `${node ? node.id : i}_${type}`,
                 distFromRunner: cumDist,
@@ -2912,34 +3387,29 @@
         cumDist += curLeg.dist;
       }
 
-      const startRoadLabel = legs[0].label;
-      const startBearing = legs[0].bearing;
-      const wrongWay = state.runner.headingConfident &&
-                       Math.abs(signedAngleDiff(startBearing, state.runner.heading)) > 135 &&
-                       totalDistM > 35;
-
       const nextTurn = maneuvers[0] || null;
       const secondTurn = maneuvers[1] || null;
       const hasQuickFollowup = nextTurn && secondTurn && (secondTurn.distFromRunner - nextTurn.distFromRunner) <= 22;
+      const routeKmLabel = formatRouteKm(totalDistM);
 
-      let icon = 'straight', headline = `STRAIGHT • ${formatDist(totalDistM)}`, nextDistM = totalDistM, streetLabel = `Along ${startRoadLabel}`;
+      let icon = 'straight', headline = `STRAIGHT • ${routeKmLabel}`, nextDistM = totalDistM, streetLabel = `Along ${startRoadLabel}`;
       let turnLatLng = null;
 
       if (wrongWay) {
         icon = 'uturn';
         nextDistM = Math.min(20, totalDistM);
-        headline = `TURN AROUND • ${formatDist(totalDistM)}`;
+        headline = `TURN AROUND • ${routeKmLabel}`;
         streetLabel = `Head back along ${startRoadLabel}`;
       } else if (nextTurn) {
         icon = nextTurn.type;
         nextDistM = nextTurn.distFromRunner;
-        headline = `${nextTurn.verb.toUpperCase()} • ${formatDist(totalDistM)} route`;
+        headline = `${nextTurn.verb.toUpperCase()} • ${routeKmLabel}`;
         streetLabel = `Onto ${nextTurn.ontoLabel}`;
         turnLatLng = [nextTurn.lat, nextTurn.lng];
       } else {
         icon = totalDistM <= 75 ? 'arrive' : 'straight';
         nextDistM = totalDistM;
-        headline = totalDistM <= 75 ? `SPRINT IN! • ${target.name}` : `FOLLOW PATH • ${formatDist(totalDistM)}`;
+        headline = totalDistM <= 75 ? `SPRINT IN! • ${routeKmLabel}` : `FOLLOW PATH • ${routeKmLabel}`;
         streetLabel = `Along ${startRoadLabel}`;
       }
 
@@ -2950,7 +3420,7 @@
         const startDir = !state.runner.headingConfident ? `Head ${bearingToCompass8(startBearing)} along ${startRoadLabel}` : `Stay on ${startRoadLabel}`;
         spokenSummary = totalDistM <= 75
           ? `${target.name} is straight ahead on ${startRoadLabel}, ${formatSpokenDist(totalDistM)} away.`
-          : `${startDir} for ${formatSpokenDist(totalDistM)} toward ${target.name}.`;
+          : `${startDir} for ${formatSpokenKm(totalDistM)} toward ${target.name}.`;
       } else if (nextTurn.distFromRunner <= 28) {
         spokenSummary = hasQuickFollowup
           ? `${nextTurn.verb} now onto ${nextTurn.ontoLabel}, then immediately ${secondTurn.verb.toLowerCase()} onto ${secondTurn.ontoLabel}.`
@@ -3041,6 +3511,13 @@
       state.lastKnownTurnKey = null;
       state.wrongWayCount = 0;
       state.lastRouteCalcMs = 0;
+      state.escapeTracker = {
+        targetId: null,
+        minDistM: Infinity,
+        sampleDistM: Infinity,
+        sampleAtMs: 0,
+        lastAlertMs: 0
+      };
     }
 
     function describeCloseBendPhrase(nt) {
@@ -3058,6 +3535,56 @@
       return directDistM > cfg.catchDist + 18 ? plan.totalDistM : Math.min(plan.totalDistM, directDistM);
     }
 
+    function checkTrackedHaggisGettingAway(target, effDistM, nowMs) {
+      const et = state.escapeTracker;
+      if (et.targetId !== target.id) {
+        et.targetId = target.id;
+        et.minDistM = effDistM;
+        et.sampleDistM = effDistM;
+        et.sampleAtMs = nowMs;
+        return false;
+      }
+
+      if (effDistM < et.minDistM) {
+        et.minDistM = effDistM;
+      }
+
+      let recentGainM = 0;
+      if (nowMs - et.sampleAtMs >= 5000) {
+        recentGainM = effDistM - et.sampleDistM;
+        et.sampleDistM = effDistM;
+        et.sampleAtMs = nowMs;
+      } else {
+        return false;
+      }
+
+      // Trigger non-annoying "Getting Away" alert only if runner had closed within pursuit range (<=240m),
+      // Haggis has pulled out >=48m further down the route, is actively widening the gap, and >=75s cooldown passed.
+      const pursuitRangeM = Math.max(240, cfg.catchDist + 190);
+      if (et.minDistM <= pursuitRangeM &&
+          effDistM >= et.minDistM + 48 &&
+          recentGainM >= 10 &&
+          effDistM > cfg.catchDist + 35 &&
+          nowMs - et.lastAlertMs > 75000 &&
+          nowMs - state.lastNavSpeechMs > 5500) {
+        et.lastAlertMs = nowMs;
+        et.minDistM = effDistM; // Reset baseline so it cannot repeat unless you close back in or it opens another +48m after 75s
+
+        let msg = '';
+        if (target.slopePct <= -3.5) {
+          msg = `Heads up — ${target.name} is sprinting downhill and pulling away, now ${formatSpokenKm(effDistM)} ahead!`;
+        } else if (target.fartlekState === 'burst') {
+          msg = `Careful — ${target.name} put on a burst of speed and opened the gap to ${formatSpokenKm(effDistM)}!`;
+        } else {
+          msg = `Heads up — ${target.name} is slipping away down the trail, now ${formatSpokenKm(effDistM)} ahead.`;
+        }
+        speakHuman(msg, false);
+        state.lastNavSpeechMs = nowMs;
+        return true;
+      }
+      return false;
+    }
+
     function updateNavigationAndVoice(nowMs, forceSpeakNow) {
       const target = getTrackedTarget();
       if (!target) {
@@ -3070,7 +3597,7 @@
         ? haversineM(state.runner.lat, state.runner.lng, state.lastRouteRunnerPos.lat, state.lastRouteRunnerPos.lng)
         : 999;
 
-      if (forceSpeakNow || !state.navPlan || nowMs - state.lastRouteCalcMs >= 1800 || movedSinceCalc >= 12) {
+      if (forceSpeakNow || !state.navPlan || nowMs - state.lastRouteCalcMs >= 1600 || movedSinceCalc >= 10) {
         state.navPlan = computeTurnByTurnPlan(target);
         state.lastRouteCalcMs = nowMs;
         state.lastRouteRunnerPos = { lat: state.runner.lat, lng: state.runner.lng };
@@ -3090,16 +3617,17 @@
         if (effDistM <= stage2Thresh) {
           speakHuman(`Right on ${target.name}'s heels — only ${formatSpokenDist(gapToCatchM)} to the catch zone!`, true);
         } else if (effDistM <= stage1Thresh) {
-          speakHuman(`Closing in on ${target.name}, ${formatSpokenDist(gapToCatchM)} to the catch zone. ${plan.spokenSummary}`, true);
+          const tail = canSpeakTurns() ? ` ${plan.spokenSummary}` : '';
+          speakHuman(`Closing in on ${target.name}, ${formatSpokenDist(gapToCatchM)} to the catch zone.${tail}`, true);
         } else {
           const effortTail = target.fartlekState === 'winded' ? ` ${target.name} is winded ahead — great time to surge!` : '';
-          speakHuman(plan.spokenSummary + effortTail, true);
+          speakHuman(`${target.name} is ${formatSpokenKm(plan.totalDistM)} via the route. ${plan.spokenSummary}${effortTail}`, true);
         }
         state.lastNavSpeechMs = nowMs;
         return;
       }
 
-      if (!cfg.turnVoice || !state.running || state.paused || state.finishingVictory) return;
+      if (!canSpeakAlerts() || !state.running || state.paused || state.finishingVictory) return;
 
       // Hysteresis reset: only re-arm proximity callouts if the Haggis genuinely breaks away far down the trail
       if (state.closingStage1TargetId === target.id && effDistM > stage1Thresh + 60) {
@@ -3109,7 +3637,7 @@
         state.closingStage2TargetId = null;
       }
 
-      // 1. Initial target briefing
+      // 1. Initial target briefing (Full Nav mode speaks full route; Alerts Only silently initializes trackers)
       if (state.navBriefedTargetId !== target.id) {
         state.navBriefedTargetId = target.id;
         state.announcedPrepKey = null;
@@ -3117,38 +3645,48 @@
         state.closingStage1TargetId = effDistM <= stage1Thresh ? target.id : null;
         state.closingStage2TargetId = effDistM <= stage2Thresh ? target.id : null;
         state.lastKnownTurnKey = plan.nextTurn ? plan.nextTurn.key : null;
+        state.escapeTracker = {
+          targetId: target.id,
+          minDistM: effDistM,
+          sampleDistM: effDistM,
+          sampleAtMs: nowMs,
+          lastAlertMs: state.escapeTracker.lastAlertMs || 0
+        };
         if (plan.nextTurn && plan.nextTurn.distFromRunner <= 85) state.announcedPrepKey = plan.nextTurn.key;
         if (plan.nextTurn && plan.nextTurn.distFromRunner <= 28) state.announcedNowKey = plan.nextTurn.key;
 
-        speakHuman(`Tracking ${target.name}, ${formatSpokenDist(plan.totalDistM)} away. ${plan.spokenSummary}`, true);
-        state.lastNavSpeechMs = nowMs;
-        return;
-      }
-
-      // 2. Wrong-way check (2 consecutive checks + 12s cooldown)
-      if (plan.wrongWay && effDistM > stage2Thresh) {
-        state.wrongWayCount++;
-        if (state.wrongWayCount >= 2 && nowMs - state.lastRerouteSpeechMs > 12000 && nowMs - state.lastNavSpeechMs > 6000) {
-          speakHuman(`Looks like ${target.name} is behind you — turn around when safe and head back along ${plan.startRoadLabel}.`, true);
-          state.lastRerouteSpeechMs = nowMs;
+        if (canSpeakTurns()) {
+          speakHuman(`Tracking ${target.name}, ${formatSpokenKm(plan.totalDistM)} via the trail. ${plan.spokenSummary}`, true);
           state.lastNavSpeechMs = nowMs;
           return;
         }
-      } else {
-        state.wrongWayCount = 0;
+      }
+
+      // 2. Wrong-way check (Full Nav only)
+      if (canSpeakTurns()) {
+        if (plan.wrongWay && effDistM > stage2Thresh) {
+          state.wrongWayCount++;
+          if (state.wrongWayCount >= 2 && nowMs - state.lastRerouteSpeechMs > 12000 && nowMs - state.lastNavSpeechMs > 6000) {
+            speakHuman(`Looks like ${target.name} is behind you — turn around when safe and head back along ${plan.startRoadLabel}.`, true);
+            state.lastRerouteSpeechMs = nowMs;
+            state.lastNavSpeechMs = nowMs;
+            return;
+          }
+        } else {
+          state.wrongWayCount = 0;
+        }
       }
 
       const nt = plan.nextTurn;
 
-      // 3. Immediate Turn Execution (<= 28m) always gets top tactical priority
-      if (nt && nt.distFromRunner <= 28 && state.announcedNowKey !== nt.key) {
+      // 3. Immediate Turn Execution (<= 28m, Full Nav only)
+      if (canSpeakTurns() && nt && nt.distFromRunner <= 28 && state.announcedNowKey !== nt.key) {
         state.announcedNowKey = nt.key;
         state.announcedPrepKey = nt.key;
         state.lastKnownTurnKey = nt.key;
         let phrase = plan.hasQuickFollowup
           ? `${nt.verb} now onto ${nt.ontoLabel}, then take the next ${plan.secondTurn.verb.toLowerCase().replace('turn ', '')} onto ${plan.secondTurn.ontoLabel}.`
           : `${nt.verb} now onto ${nt.ontoLabel}.`;
-        // If the Haggis is sitting right past this immediate corner, blend the closing cue seamlessly!
         if (effDistM <= stage1Thresh && state.closingStage1TargetId !== target.id) {
           state.closingStage1TargetId = target.id;
           phrase += ` ${target.name} is right around the corner!`;
@@ -3158,7 +3696,7 @@
         return;
       }
 
-      // 4. Stage 2 Proximity: "Final Lunge" (one-shot right before hitting the catch ring, straight or curved trail)
+      // 4. Stage 2 Proximity: "Final Lunge" (Active in BOTH Full Nav and Alerts Only!)
       if (effDistM <= stage2Thresh && state.closingStage2TargetId !== target.id && nowMs - state.lastNavSpeechMs > 2300) {
         state.closingStage2TargetId = target.id;
         state.closingStage1TargetId = target.id;
@@ -3178,11 +3716,11 @@
         return;
       }
 
-      // 5. Stage 1 Proximity: "Closing In" (one-shot entering ~70m striking range, straight or around a bend)
+      // 5. Stage 1 Proximity: "Closing In" (Active in BOTH Full Nav and Alerts Only!)
       if (effDistM <= stage1Thresh && effDistM > stage2Thresh && state.closingStage1TargetId !== target.id && nowMs - state.lastNavSpeechMs > 3800) {
         state.closingStage1TargetId = target.id;
         let closeMsg = '';
-        if (nt && nt.distFromRunner < effDistM) {
+        if (canSpeakTurns() && nt && nt.distFromRunner < effDistM) {
           state.announcedPrepKey = nt.key;
           state.lastKnownTurnKey = nt.key;
           closeMsg = `Closing in on ${target.name} — ${describeCloseBendPhrase(nt)}!`;
@@ -3196,7 +3734,14 @@
         return;
       }
 
-      // 6. Standard Pre-Turn Approach & Haggis Reroute Alerts
+      // 6. Non-Annoying "Getting Away" Alert (Active in BOTH Full Nav and Alerts Only!)
+      if (checkTrackedHaggisGettingAway(target, effDistM, nowMs)) {
+        return;
+      }
+
+      // 7. Standard Pre-Turn Approach, Haggis Reroute Alerts & 45s Reassurance (Full Nav only)
+      if (!canSpeakTurns()) return;
+
       if (nt) {
         if (nt.distFromRunner > 45 && nt.distFromRunner <= 92 && state.announcedPrepKey !== nt.key && nowMs - state.lastNavSpeechMs > 5500) {
           state.announcedPrepKey = nt.key;
@@ -3219,7 +3764,6 @@
         state.lastKnownTurnKey = nt.key;
       }
 
-      // 7. Calm long-stretch reassurance every 45s
       if (nowMs - state.lastNavSpeechMs > 45000) {
         speakHuman(plan.spokenSummary, false);
         state.lastNavSpeechMs = nowMs;
@@ -3251,7 +3795,7 @@
         state.lastSplitTimeSec = state.elapsedSec;
         const mm = Math.floor(splitSec / 60), ss = Math.round(splitSec % 60);
         showToast(`Split ${wholeKm} km • Pace ${mm}:${String(ss).padStart(2, '0')} /km`);
-        if (cfg.kmSplits && cfg.turnVoice) {
+        if (cfg.kmSplits && canSpeakAlerts()) {
           const unit = wholeKm === 1 ? 'kilometre' : 'kilometres';
           speakHuman(`${wholeKm} ${unit} complete. Last split ${mm} minutes ${ss} seconds.`, false);
           state.lastNavSpeechMs = performance.now();
@@ -3278,8 +3822,8 @@
         icon: L.divIcon({
           className: 'capture-fx-div-icon',
           html: buildCaptureSceneHtml(h),
-          iconSize: [150, 150],
-          iconAnchor: [75, 88]
+          iconSize: [200, 200],
+          iconAnchor: [100, 118]
         }),
         interactive: false,
         zIndexOffset: 960
@@ -3289,7 +3833,7 @@
       entry.timer = setTimeout(() => {
         if (map && entry.marker) map.removeLayer(entry.marker);
         state.captureFxList = state.captureFxList.filter((x) => x !== entry);
-      }, 1450);
+      }, 2150);
       state.captureFxList.push(entry);
     }
 
@@ -3301,11 +3845,40 @@
       pill.classList.add('score-pill-pop');
     }
 
+    function buildEmbellishedCatchSpeech(h, caughtCount, remainingCount, isRoundupFinal) {
+      if (isRoundupFinal) {
+        return `Gotcha! Right into the ghillie's net goes ${h.name}! What a phenomenal run — you've caught all ${caughtCount} Hagi and completed the Highland roundup!`;
+      }
+      const tail = cfg.respawn
+        ? `That's ${caughtCount} Hagi in the bag!`
+        : (remainingCount === 1 ? `Only 1 wild Haggis left roaming!` : `${remainingCount} Hagi left in the glen!`);
+
+      if (h.slopePct >= 3.5) {
+        return `What a climb! You powered up the hill and scooped ${h.name} clean off their three legs! ${tail}`;
+      }
+      if (h.fartlekState === 'winded') {
+        return `Perfect surge! You pounced while ${h.name} was catching their breath and swept them straight into the tartan net! ${tail}`;
+      }
+
+      const pool = [
+        `Gotcha! Magnificent sprint — ${h.name} just did a full somersault into the ghillie's net! ${tail}`,
+        `Beauty of a catch! ${h.name} tried every trick on the trail, and you still ran them down! ${tail}`,
+        `Yes! Swooped right into the tartan net goes ${h.name}! Cracking pace — ${tail.charAt(0).toLowerCase() + tail.slice(1)}`,
+        `Superb chase! You closed that final gap in style and netted ${h.name}! ${tail}`,
+        `Trophy catch! ${h.name} is safely in the creel — ${tail.charAt(0).toLowerCase() + tail.slice(1)}`
+      ];
+      let idx = (caughtCount - 1) % pool.length;
+      if (idx === state.lastCatchLineIdx) idx = (idx + 1) % pool.length;
+      state.lastCatchLineIdx = idx;
+      return pool[idx];
+    }
+
     function schedulePostCatchRouteBriefing() {
       cancelPostCatchRouteTimer();
+      if (!canSpeakTurns()) return;
       state.postCatchRouteTimer = setTimeout(() => {
         state.postCatchRouteTimer = null;
-        if (!state.running || state.paused || state.finishingVictory || !cfg.turnVoice) return;
+        if (!state.running || state.paused || state.finishingVictory || !canSpeakTurns()) return;
         const nextTarget = getTrackedTarget();
         if (!nextTarget) return;
         state.navPlan = computeTurnByTurnPlan(nextTarget);
@@ -3314,12 +3887,19 @@
         state.closingStage1TargetId = effD <= cfg.catchDist + 45 ? nextTarget.id : null;
         state.closingStage2TargetId = effD <= cfg.catchDist + 15 ? nextTarget.id : null;
         state.lastKnownTurnKey = state.navPlan.nextTurn ? state.navPlan.nextTurn.key : null;
+        state.escapeTracker = {
+          targetId: nextTarget.id,
+          minDistM: effD,
+          sampleDistM: effD,
+          sampleAtMs: performance.now(),
+          lastAlertMs: 0
+        };
         if (state.navPlan.nextTurn && state.navPlan.nextTurn.distFromRunner <= 85) state.announcedPrepKey = state.navPlan.nextTurn.key;
         if (state.navPlan.nextTurn && state.navPlan.nextTurn.distFromRunner <= 28) state.announcedNowKey = state.navPlan.nextTurn.key;
         renderNavRouteVisuals(state.navPlan);
-        speakHuman(`Next up is ${nextTarget.name}, ${formatSpokenDist(state.navPlan.totalDistM)} away. ${state.navPlan.spokenSummary}`, false);
+        speakHuman(`Next up is ${nextTarget.name}, ${formatSpokenKm(state.navPlan.totalDistM)} via the route. ${state.navPlan.spokenSummary}`, false);
         state.lastNavSpeechMs = performance.now();
-      }, 1300);
+      }, 1350);
     }
 
     function handleCapture(h) {
@@ -3331,16 +3911,23 @@
       if (state.pinnedId === h.id) state.pinnedId = null;
 
       removeHaggisVisuals(h);
-      spawnCaptureAnimation({ name: h.name, collar: h.collar, accent: h.accent, lat: catchLat, lng: catchLng });
+      spawnCaptureAnimation({
+        name: h.name,
+        collar: h.collar,
+        accent: h.accent,
+        lat: catchLat,
+        lng: catchLng,
+        catchNum: state.caughtCount
+      });
       triggerScorePillPop();
       playHighlandCatchFlourish();
-      if (navigator.vibrate) { try { navigator.vibrate([70, 45, 120]); } catch (_) {} }
+      if (navigator.vibrate) { try { navigator.vibrate([80, 40, 90, 40, 150]); } catch (_) {} }
 
       if (cfg.respawn) {
         const fresh = createHaggisEntity();
         state.hagi = state.hagi.filter((x) => x.id !== h.id);
         state.hagi.push(fresh);
-        showToast(`Netted ${h.name}! ${fresh.name} spotted on the trail!`);
+        showToast(`★ Netted ${h.name} (#${state.caughtCount})! ${fresh.name} bolted onto the trail!`);
         if (cfg.navMode === 'paths') ensurePathSectorsLoaded(false);
 
         resetNavGuidanceMemory();
@@ -3348,35 +3935,42 @@
         if (nextTarget) {
           state.navPlan = computeTurnByTurnPlan(nextTarget);
           state.navBriefedTargetId = nextTarget.id;
+          const nextEff = computeEffectiveChaseDist(state.navPlan, nextTarget);
+          state.escapeTracker = {
+            targetId: nextTarget.id,
+            minDistM: nextEff,
+            sampleDistM: nextEff,
+            sampleAtMs: performance.now(),
+            lastAlertMs: 0
+          };
           renderNavRouteVisuals(state.navPlan);
         }
-        if (cfg.turnVoice) {
-          const catchLines = [
-            `Gotcha! ${h.name} is in the net — that's ${state.caughtCount} caught!`,
-            `Nice sprint! ${h.name} is netted — ${state.caughtCount} in the bag!`,
-            `Brilliant catch! ${h.name} is in the net — ${state.caughtCount} caught!`
-          ];
-          const line = catchLines[(state.caughtCount - 1) % catchLines.length];
-          state.lastNavSpeechMs = performance.now() + 6500;
-          speakHuman(line, true, () => {
-            if (nextTarget) schedulePostCatchRouteBriefing();
-          });
+        if (canSpeakAlerts()) {
+          const line = buildEmbellishedCatchSpeech(h, state.caughtCount, cfg.packSize, false);
+          state.lastNavSpeechMs = performance.now() + 7500;
+          setTimeout(() => {
+            if (!state.running && !state.finishingVictory) return;
+            speakHuman(line, true, () => {
+              if (nextTarget && canSpeakTurns()) schedulePostCatchRouteBriefing();
+            });
+          }, 340);
         }
       } else {
         const remaining = state.hagi.filter((x) => !x.caught).length;
-        showToast(remaining > 0 ? `Netted ${h.name}! ${remaining} left roaming.` : `Netted ${h.name}! All Hagi caught!`);
+        showToast(remaining > 0 ? `★ Netted ${h.name}! ${remaining} left roaming.` : `★ Netted ${h.name}! Highland Roundup Complete!`);
         if (remaining === 0) {
           resetNavGuidanceMemory();
           clearNavRouteVisuals();
           state.finishingVictory = true;
           updateHud();
-          if (cfg.turnVoice) {
-            speakHuman(`Gotcha! ${h.name} is in the net! Fantastic run — Haggis roundup complete!`, true);
+          if (canSpeakAlerts()) {
+            const finalLine = buildEmbellishedCatchSpeech(h, state.caughtCount, 0, true);
+            setTimeout(() => speakHuman(finalLine, true), 340);
           }
           state.pendingVictoryTimer = setTimeout(() => {
             state.pendingVictoryTimer = null;
             finishRun(true);
-          }, 1400);
+          }, 2050);
           return;
         }
         resetNavGuidanceMemory();
@@ -3384,14 +3978,25 @@
         if (nextTarget) {
           state.navPlan = computeTurnByTurnPlan(nextTarget);
           state.navBriefedTargetId = nextTarget.id;
+          const nextEff = computeEffectiveChaseDist(state.navPlan, nextTarget);
+          state.escapeTracker = {
+            targetId: nextTarget.id,
+            minDistM: nextEff,
+            sampleDistM: nextEff,
+            sampleAtMs: performance.now(),
+            lastAlertMs: 0
+          };
           renderNavRouteVisuals(state.navPlan);
         }
-        if (cfg.turnVoice) {
-          const noun = remaining === 1 ? '1 Haggis left' : `${remaining} left roaming`;
-          state.lastNavSpeechMs = performance.now() + 6500;
-          speakHuman(`Gotcha! ${h.name} is in the net — ${noun}!`, true, () => {
-            if (nextTarget) schedulePostCatchRouteBriefing();
-          });
+        if (canSpeakAlerts()) {
+          const line = buildEmbellishedCatchSpeech(h, state.caughtCount, remaining, false);
+          state.lastNavSpeechMs = performance.now() + 7500;
+          setTimeout(() => {
+            if (!state.running) return;
+            speakHuman(line, true, () => {
+              if (nextTarget && canSpeakTurns()) schedulePostCatchRouteBriefing();
+            });
+          }, 340);
         }
       }
       refreshAllHaggisIcons();
@@ -3410,6 +4015,15 @@
       if (state.paused) return;
 
       state.elapsedSec = Math.max(0, (Date.now() - state.startTimeMs - state.pausedAccumMs) / 1000);
+
+      // Smooth 60fps runner-perspective auto-rotation when Heading-Up is enabled
+      if (cfg.headingUp && state.runner.headingConfident && !state.pocketLocked) {
+        const diff = signedAngleDiff(state.runner.heading, state.mapBearingDeg);
+        if (Math.abs(diff) > 0.35) {
+          const step = diff * Math.min(1, dt * 6.5);
+          setMapBearing(state.mapBearingDeg + step);
+        }
+      }
 
       for (const h of [...state.hagi]) {
         if (h.caught) continue;
@@ -3454,6 +4068,7 @@
       const elSlope = document.getElementById('hudSlopeStatus');
       const elArrow = document.getElementById('hudArrowWrap');
       const elName = document.getElementById('hudTargetName');
+      const elRouteKm = document.getElementById('hudRouteKmPill');
       const elSwatch = document.getElementById('hudTargetSwatch');
       const elScore = document.getElementById('hudScorePill');
 
@@ -3468,7 +4083,11 @@
         const plan = state.navPlan;
         const effort = formatCompactEffort(target.slopePct, target.fartlekState);
         if (plan && plan.onNetwork) {
-          elDist.textContent = formatDist(plan.nextDistM);
+          const routeKmTxt = formatRouteKm(plan.totalDistM);
+          if (elRouteKm) elRouteKm.textContent = `${routeKmTxt} route`;
+          // Show next-turn countdown when a junction turn is ahead in Full Nav; otherwise show route distance in km
+          const showTurnCountdown = canSpeakTurns() && Boolean(plan.nextTurn || plan.wrongWay);
+          elDist.textContent = showTurnCountdown ? formatDist(plan.nextDistM) : routeKmTxt;
           elClk.textContent = plan.headline;
           elSlope.textContent = `${plan.streetLabel} • ${effort}`;
           elArrow.style.transform = 'rotate(0deg)';
@@ -3477,8 +4096,10 @@
           const d = haversineM(state.runner.lat, state.runner.lng, target.lat, target.lng);
           const absB = bearingDeg(state.runner.lat, state.runner.lng, target.lat, target.lng);
           const relB = ((absB - state.runner.heading) % 360 + 360) % 360;
-          elDist.textContent = formatDist(d);
-          elClk.textContent = plan ? plan.headline : 'DIRECT TRAIL';
+          const directKmTxt = formatRouteKm(d);
+          if (elRouteKm) elRouteKm.textContent = `${directKmTxt} direct`;
+          elDist.textContent = directKmTxt;
+          elClk.textContent = plan ? plan.headline : `DIRECT • ${directKmTxt}`;
           elSlope.textContent = `Toward ${target.name} • ${effort}`;
           setHudManeuverIcon('straight');
           elArrow.style.transform = `rotate(${relB.toFixed(0)}deg)`;
@@ -3487,6 +4108,7 @@
         elSwatch.style.backgroundColor = target.collar;
       } else if (state.waitingInitialSpawn) {
         elDist.textContent = '...';
+        if (elRouteKm) elRouteKm.textContent = '--.-- km';
         elClk.textContent = state.hasRealGpsFix ? 'Snapping to Footpaths…' : 'Locking GPS…';
         elSlope.textContent = 'Building turn-by-turn footpath route…';
         elName.textContent = 'Preparing Pack';
@@ -3569,7 +4191,7 @@
         const target = getTrackedTarget();
         if (target && tLine) {
           const d = state.navPlan ? state.navPlan.totalDistM : haversineM(state.runner.lat, state.runner.lng, target.lat, target.lng);
-          tLine.textContent = `${target.name} • ${formatDist(d)} away`;
+          tLine.textContent = `${target.name} • ${formatRouteKm(d)} via route`;
         } else if (tLine) {
           tLine.textContent = state.paused ? 'Run Paused' : 'Tracking Pack…';
         }
@@ -3618,7 +4240,7 @@
       wakePocketCurtainBriefly();
 
       if (navigator.vibrate) { try { navigator.vibrate(35); } catch (_) {} }
-      if (cfg.turnVoice && 'speechSynthesis' in window && !window.speechSynthesis.speaking) {
+      if (canSpeakAlerts() && 'speechSynthesis' in window && !window.speechSynthesis.speaking) {
         speakHuman('Pocket lock on. Leave your phone unlocked and place it in your pocket.', false);
       }
     }
@@ -3664,7 +4286,7 @@
 
       if (!silent) {
         if (navigator.vibrate) { try { navigator.vibrate([35, 30, 55]); } catch (_) {} }
-        if (cfg.turnVoice && 'speechSynthesis' in window && !window.speechSynthesis.speaking) {
+        if (canSpeakAlerts() && 'speechSynthesis' in window && !window.speechSynthesis.speaking) {
           speakHuman('Screen unlocked.', false);
         }
       }
@@ -3764,11 +4386,15 @@
     }
 
     function startRun() {
-      if (!cfg.indoorSim) startGpsWatch();
+      if (!cfg.indoorSim && state.gpsWatchId === null) {
+        showToast('Tap Enable GPS first, or turn on Indoor Sim Mode.');
+        document.getElementById('btnEnableGps').scrollIntoView({ block: 'nearest' });
+        return;
+      }
       if (cfg.wakeLock) requestWakeLock(true);
       ensureAudioCtx();
 
-      if (cfg.turnVoice && 'speechSynthesis' in window) {
+      if (canSpeakAlerts() && 'speechSynthesis' in window) {
         try { window.speechSynthesis.resume(); } catch (_) {}
       }
 
@@ -3857,8 +4483,18 @@
       frameMapForView();
     }
 
+    function getVisibleStagePadding(extraX, extraTop, extraBottom) {
+      const mapEl = document.getElementById('map');
+      const marginX = mapEl ? Math.max(0, (mapEl.clientWidth - window.innerWidth) * 0.5) : 0;
+      const marginY = mapEl ? Math.max(0, (mapEl.clientHeight - window.innerHeight) * 0.5) : 0;
+      return {
+        paddingTopLeft: [Math.round(marginX + extraX), Math.round(marginY + extraTop)],
+        paddingBottomRight: [Math.round(marginX + extraX), Math.round(marginY + extraBottom)]
+      };
+    }
+
     function updateViewButtonLabel() {
-      const mapNames = { runner: 'Run', target: 'Pair', arena: 'Arena', free: 'Center' };
+      const mapNames = { runner: 'Run', target: 'Track', arena: 'Arena', free: 'Center' };
       document.getElementById('lblViewMode').textContent = mapNames[state.viewMode] || 'Center';
     }
 
@@ -3871,9 +4507,17 @@
         map.setView([state.runner.lat, state.runner.lng], cfg.radius > 4000 ? 15 : 16, { animate: true });
       } else if (state.viewMode === 'target') {
         const t = getTrackedTarget();
-        if (t) map.fitBounds(L.latLngBounds([[state.runner.lat, state.runner.lng], [t.lat, t.lng]]), { padding: [75, 75], maxZoom: 17, animate: true });
+        if (t) {
+          const pts = [[state.runner.lat, state.runner.lng], [t.lat, t.lng]];
+          if (state.navPlan && state.navPlan.onNetwork && Array.isArray(state.navPlan.coords)) {
+            state.navPlan.coords.forEach((c) => pts.push(c));
+          }
+          const pad = getVisibleStagePadding(54, 135, 100);
+          map.fitBounds(L.latLngBounds(pts), { ...pad, maxZoom: 17, animate: true });
+        }
       } else if (state.viewMode === 'arena' && arenaCircle) {
-        map.fitBounds(arenaCircle.getBounds(), { padding: [36, 36], animate: true });
+        const pad = getVisibleStagePadding(32, 120, 90);
+        map.fitBounds(arenaCircle.getBounds(), { ...pad, animate: true });
       }
       setTimeout(() => { state.suppressPanUnlock = false; }, 450);
     }
@@ -3973,9 +4617,11 @@
         tracksToScrub.push({ line: hLine, dot: hDot, pts: hr.points });
       }
 
+      setMapBearing(0);
       if (allBoundsPts.length >= 2) {
         state.suppressPanUnlock = true;
-        map.fitBounds(L.latLngBounds(allBoundsPts), { padding: [50, 50], maxZoom: 17 });
+        const pad = getVisibleStagePadding(45, 100, 260);
+        map.fitBounds(L.latLngBounds(allBoundsPts), { ...pad, maxZoom: 17 });
         setTimeout(() => { state.suppressPanUnlock = false; }, 450);
       }
 
@@ -4084,21 +4730,34 @@
       else clearNavRouteVisuals();
     }
 
-    function applyTurnVoiceEnabled(enabled) {
-      cfg.turnVoice = Boolean(enabled);
-      document.querySelectorAll('.navvoice-btn').forEach((b) => {
-        const active = (b.dataset.navvoice === 'on') === cfg.turnVoice;
+    function applyVoiceLevel(level) {
+      const valid = ['full', 'alerts', 'muted'];
+      cfg.voiceLevel = valid.includes(level) ? level : 'full';
+      document.querySelectorAll('.voicelevel-btn').forEach((b) => {
+        const active = b.dataset.voicelevel === cfg.voiceLevel;
         b.classList.toggle('bg-[#1b4332]', active);
         b.classList.toggle('text-[#fbf7ef]', active);
         b.classList.toggle('bg-[#efe6d2]', !active);
         b.classList.toggle('text-[#102a1f]', !active);
       });
-      if (!cfg.turnVoice) {
+
+      const descriptions = {
+        full:   'Turn-by-turn directions, closing-in/away alerts & catches',
+        alerts: 'Directions off — speaks closing-in, getting-away & catch cheers',
+        muted:  'All voice callouts and capture audio muted'
+      };
+      const d1 = document.getElementById('lblSetupVoiceDesc');
+      const d2 = document.getElementById('lblLiveVoiceDesc');
+      if (d1) d1.textContent = descriptions[cfg.voiceLevel];
+      if (d2) d2.textContent = descriptions[cfg.voiceLevel];
+
+      if (cfg.voiceLevel !== 'full') {
         cancelPostCatchRouteTimer();
-        if ('speechSynthesis' in window) {
-          try { window.speechSynthesis.cancel(); } catch (_) {}
-        }
       }
+      if (cfg.voiceLevel === 'muted' && 'speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      if (state.running) updateHud();
     }
 
     function applyVoiceChoice(uri) {
@@ -4110,10 +4769,13 @@
 
     function previewHumanVoice() {
       populateVoiceChoices();
+      ensureAudioCtx();
       if (state.running && state.navPlan) {
-        speakHuman(state.navPlan.spokenSummary, true);
+        updateNavigationAndVoice(performance.now(), true);
+      } else if (cfg.voiceLevel === 'alerts') {
+        speakHuman('Alerts-only voice ready. Closing in on Hamish — right on their heels, one last push!', true);
       } else {
-        speakHuman('Turn-by-turn trail navigation ready. Follow High Street ahead, then in about 60 metres, turn left onto the public footpath.', true);
+        speakHuman('Turn-by-turn trail navigation ready. Follow High Street ahead for 0.45 kilometres, then in about 60 metres, turn left onto the public footpath.', true);
       }
     }
 
@@ -4214,13 +4876,24 @@
       document.querySelectorAll('.diff-btn').forEach((b) => b.addEventListener('click', () => applyDifficulty(b.dataset.diff)));
       document.querySelectorAll('.layer-btn').forEach((b) => b.addEventListener('click', () => setMapLayer(b.dataset.layer)));
 
-      document.querySelectorAll('.navvoice-btn').forEach((b) => {
-        b.addEventListener('click', () => applyTurnVoiceEnabled(b.dataset.navvoice === 'on'));
+      document.querySelectorAll('.voicelevel-btn').forEach((b) => {
+        b.addEventListener('click', () => applyVoiceLevel(b.dataset.voicelevel));
       });
       on('selSetupVoice', 'change', (e) => applyVoiceChoice(e.target.value));
       on('selLiveVoice', 'change', (e) => applyVoiceChoice(e.target.value));
       on('btnTestVoiceSetup', 'click', previewHumanVoice);
       on('btnTestVoiceLive', 'click', previewHumanVoice);
+
+      on('chkSetupHeadingUp', 'change', (e) => applyHeadingUpMode(e.target.checked, true));
+      on('chkLiveHeadingUp', 'change', (e) => applyHeadingUpMode(e.target.checked, true));
+      on('btnCompassMode', 'click', () => {
+        if (!cfg.headingUp && Math.abs(signedAngleDiff(state.mapBearingDeg, 0)) > 2) {
+          setMapBearing(0);
+          showToast('Map Reset to North-Up (Tap again for Auto-Rotate)');
+        } else {
+          applyHeadingUpMode(!cfg.headingUp, true);
+        }
+      });
 
       on('chkSetupShowRoute', 'change', (e) => syncShowNavRouteToggle(e.target.checked));
       on('chkLiveShowRoute', 'change', (e) => syncShowNavRouteToggle(e.target.checked));
@@ -4237,11 +4910,15 @@
       on('chkShowPaths', 'change', (e) => syncShowPathsToggle(e.target.checked));
 
       on('chkWakeLock', 'change', (e) => { cfg.wakeLock = e.target.checked; requestWakeLock(cfg.wakeLock); });
-      on('chkIndoorSim', 'change', (e) => {
+      const syncIndoorSim = (e) => {
         cfg.indoorSim = e.target.checked;
+        document.getElementById('chkSetupIndoorSim').checked = cfg.indoorSim;
+        document.getElementById('chkIndoorSim').checked = cfg.indoorSim;
         document.getElementById('simDpad').classList.toggle('hidden', !cfg.indoorSim);
-        updateGpsUi(state.hasRealGpsFix ? 'GPS Locked ✓' : 'Sim Mode Active', state.hasRealGpsFix, state.runner.accuracy);
-      });
+        updateGpsUi(state.hasRealGpsFix ? 'GPS Locked ✓' : (cfg.indoorSim ? 'Sim Mode Active' : 'GPS Off'), state.hasRealGpsFix, state.runner.accuracy);
+      };
+      on('chkIndoorSim', 'change', syncIndoorSim);
+      on('chkSetupIndoorSim', 'change', syncIndoorSim);
 
       document.querySelectorAll('[data-sim]').forEach((btn) => {
         btn.addEventListener('click', () => {
