@@ -30,7 +30,6 @@
       --heather: #6d3b7e;
       --brass: #b08938;
       --peat: #4a3728;
-      --map-counter-rot: 0deg;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -45,13 +44,16 @@
       touch-action: none;
     }
     #map {
+      --map-counter-rot: 0deg;
       position: absolute;
-      width: 146vmax; height: 146vmax;
+      width: 1024px; height: 1024px;
       left: 50%; top: 50%;
-      margin-left: -73vmax; margin-top: -73vmax;
+      margin: 0;
       background: #e6decb;
       transform-origin: 50% 50%;
-      will-change: transform;
+      transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(1);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       touch-action: none;
     }
     .fixed-osm-attrib {
@@ -309,8 +311,13 @@
         </div>
       </div>
 
-      <!-- Floating Compass & Heading-Up Perspective Toggle -->
-      <div class="flex items-center justify-end gap-1.5">
+      <!-- Floating Zoom (+/-) & Compass / Heading-Up Controls -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="hud-interactive parchment-card rounded-full p-0.5 flex items-center gap-0.5 shadow-md">
+          <button id="btnHudZoomOut" type="button" title="Zoom Out" class="w-8 h-7 rounded-full flex items-center justify-center font-extrabold text-base text-[#102a1f] active:bg-[#efe6d2]">−</button>
+          <span id="lblHudZoom" class="px-1 text-[10px] font-extrabold text-[#4a3728] tabular-nums">z15</span>
+          <button id="btnHudZoomIn" type="button" title="Zoom In" class="w-8 h-7 rounded-full flex items-center justify-center font-extrabold text-base text-[#102a1f] active:bg-[#efe6d2]">+</button>
+        </div>
         <button id="btnCompassMode" type="button" title="Toggle Auto-Rotate (Heading-Up) or Reset North" class="hud-interactive parchment-card rounded-full pl-2 pr-2.5 py-1 flex items-center gap-1.5 shadow-md active:scale-95">
           <span id="compassNeedleWrap" class="w-6 h-6 rounded-full bg-[#102a1f] flex items-center justify-center shrink-0" style="transition: transform 0.12s linear;">
             <svg viewBox="0 0 24 24" class="w-4 h-4">
@@ -942,6 +949,8 @@
       arenaCenter: { ...DEFAULT_COORDS },
       arenaAnchoredToRealGPS: false,
       mapBearingDeg: 0,
+      mapStagePx: 0,
+      pinchPreviewScale: 1,
       runner: {
         lat: DEFAULT_COORDS.lat,
         lng: DEFAULT_COORDS.lng,
@@ -1058,7 +1067,7 @@
       const sx = flipLeft ? -1 : 1;
       const rot = Math.max(-15, Math.min(15, tiltDeg || 0)).toFixed(1);
       return `
-        <div style="transform: scaleX(${sx}) rotate(${rot}deg); transition: transform 0.14s linear; width:46px; height:42px; display:flex; align-items:center; justify-content:center;">
+        <div class="haggis-pose-inner" style="transform: scaleX(${sx}) rotate(${rot}deg); transition: transform 0.14s linear; width:46px; height:42px; display:flex; align-items:center; justify-content:center;">
           <svg viewBox="0 0 64 56" width="46" height="42" overflow="visible">
             <line x1="18" y1="36" x2="14" y2="51" stroke="#3b291d" stroke-width="4.2" stroke-linecap="round"/>
             <ellipse cx="14" cy="51.5" rx="4" ry="2.2" fill="#102a1f"/>
@@ -1080,24 +1089,49 @@
     }
 
     function buildHaggisMarkerHtml(h, isPinned) {
-      const ringHtml = isPinned ? '<div class="pinned-brass-ring"></div>' : '';
       return `
         <div style="position:relative; width:64px; height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center; transform:rotate(var(--map-counter-rot, 0deg)); transform-origin:32px 34px;">
-          ${ringHtml}
+          <div class="pinned-brass-ring" style="display:${isPinned ? 'block' : 'none'};"></div>
           <div style="position:relative; z-index:2;">${buildHaggisSvg(h.collar, h.accent, h.facingLeft, h.slopePct * -0.65)}</div>
           <div style="position:relative; z-index:3; margin-top:-3px; padding:1px 6px; border-radius:999px; background:#fbf7ef; border:1.5px solid ${h.collar}; font-size:10px; font-weight:800; color:#102a1f; white-space:nowrap; box-shadow:0 2px 5px rgba(0,0,0,0.2);">${h.name}</div>
         </div>`;
     }
 
+    function updateHaggisMarkerInPlace(h) {
+      if (!h.marker) return;
+      const el = h.marker.getElement();
+      if (!el) return;
+      const pose = el.querySelector('.haggis-pose-inner');
+      if (pose) {
+        const sx = h.facingLeft ? -1 : 1;
+        const rot = Math.max(-15, Math.min(15, (h.slopePct * -0.65) || 0)).toFixed(1);
+        const nextT = `scaleX(${sx}) rotate(${rot}deg)`;
+        if (pose.style.transform !== nextT) pose.style.transform = nextT;
+      }
+      const ring = el.querySelector('.pinned-brass-ring');
+      if (ring) {
+        ring.style.display = (state.pinnedId === h.id) ? 'block' : 'none';
+      }
+    }
+
     function buildRunnerMarkerHtml(headingDeg) {
       return `
-        <div style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; transform:rotate(${(headingDeg || 0).toFixed(0)}deg);">
+        <div class="runner-pose-inner" style="width:38px; height:38px; display:flex; align-items:center; justify-content:center; transform:rotate(${(headingDeg || 0).toFixed(1)}deg);">
           <svg viewBox="0 0 40 40" width="38" height="38">
             <circle cx="20" cy="20" r="14" fill="#1d4ed8" fill-opacity="0.22"/>
             <path d="M20 4 L28 29 L20 24 L12 29 Z" fill="#1d4ed8" stroke="#fbf7ef" stroke-width="2.4" stroke-linejoin="round"/>
             <circle cx="20" cy="20" r="4.2" fill="#fbf7ef"/>
           </svg>
         </div>`;
+    }
+
+    function updateRunnerMarkerInPlace(headingDeg) {
+      if (!runnerMarker) return;
+      const el = runnerMarker.getElement();
+      const pose = el ? el.querySelector('.runner-pose-inner') : null;
+      if (pose) {
+        pose.style.transform = `rotate(${(headingDeg || 0).toFixed(1)}deg)`;
+      }
     }
 
     function buildHoofprintHtml(headingDeg, slopePct, opacity) {
@@ -1469,21 +1503,60 @@
       mountChainIndex(0);
     }
 
+    function applyMapTransform() {
+      const mapEl = document.getElementById('map');
+      if (!mapEl) return;
+      const rot = (-state.mapBearingDeg).toFixed(2);
+      const sc = (state.pinchPreviewScale || 1).toFixed(4);
+      mapEl.style.transform = `translate3d(-50%, -50%, 0) rotate(${rot}deg) scale(${sc})`;
+      mapEl.style.setProperty('--map-counter-rot', `${state.mapBearingDeg.toFixed(2)}deg`);
+    }
+
+    function syncMapStageSize() {
+      const mapEl = document.getElementById('map');
+      if (!mapEl) return;
+      const vw = window.innerWidth || 390;
+      const vh = window.innerHeight || 844;
+      // Exact screen diagonal + 24px margin covers all 4 rotated corners while staying safely below mobile 4096px GPU texture caps
+      const diag = Math.min(2200, Math.ceil(Math.hypot(vw, vh)) + 24);
+      if (Math.abs(diag - state.mapStagePx) >= 4) {
+        state.mapStagePx = diag;
+        mapEl.style.width = `${diag}px`;
+        mapEl.style.height = `${diag}px`;
+        if (map) map.invalidateSize({ pan: false });
+      }
+      applyMapTransform();
+    }
+
     function refreshMapSize() {
+      syncMapStageSize();
       if (!map) return;
       map.invalidateSize({ pan: false });
-      setTimeout(() => map && map.invalidateSize({ pan: false }), 150);
-      setTimeout(() => map && map.invalidateSize({ pan: false }), 500);
+      setTimeout(() => { syncMapStageSize(); if (map) map.invalidateSize({ pan: false }); }, 160);
+    }
+
+    function updateZoomHudLabel() {
+      const lbl = document.getElementById('lblHudZoom');
+      if (lbl && map) lbl.textContent = `z${Math.round(map.getZoom())}`;
+    }
+
+    function zoomMapSafely(targetZoom) {
+      if (!map) return;
+      const minZ = map.getMinZoom();
+      const maxZ = map.getMaxZoom();
+      const nextZ = Math.max(minZ, Math.min(maxZ, Math.round(targetZoom)));
+      state.pinchPreviewScale = 1;
+      applyMapTransform();
+      if (nextZ !== map.getZoom()) {
+        map.setZoom(nextZ, { animate: false });
+      }
+      updateZoomHudLabel();
     }
 
     function setMapBearing(deg) {
       const norm = ((Number(deg) || 0) % 360 + 360) % 360;
       state.mapBearingDeg = norm;
-      const mapEl = document.getElementById('map');
-      if (mapEl) {
-        mapEl.style.transform = norm === 0 ? 'none' : `rotate(${(-norm).toFixed(2)}deg)`;
-      }
-      document.documentElement.style.setProperty('--map-counter-rot', `${norm.toFixed(2)}deg`);
+      applyMapTransform();
       updateCompassHudUi();
     }
 
@@ -1530,11 +1603,14 @@
     }
 
     function rotateScreenDeltaToMap(dxScreen, dyScreen) {
+      const sc = state.pinchPreviewScale || 1;
+      const sx = dxScreen / sc;
+      const sy = dyScreen / sc;
       const a = toRad(state.mapBearingDeg);
       const cosA = Math.cos(a), sinA = Math.sin(a);
       return {
-        x: dxScreen * cosA - dyScreen * sinA,
-        y: dxScreen * sinA + dyScreen * cosA
+        x: sx * cosA - sy * sinA,
+        y: sx * sinA + sy * cosA
       };
     }
 
@@ -1559,7 +1635,15 @@
       let mode = 'none'; // 'none' | 'pan1' | 'pinch2' | 'mouse'
       let startX = 0, startY = 0, lastX = 0, lastY = 0, moved = false;
       let prevMidX = 0, prevMidY = 0, startDist = 1, startZoom = 15, prevAngleRad = 0;
-      let accumTwistDeg = 0, twistUnlocked = false, mouseRotateMode = false;
+      let accumTwistDeg = 0, twistUnlocked = false, pinchZoomUnlocked = false, mouseRotateMode = false;
+      let lastTapMs = 0, lastWheelMs = 0;
+
+      const commitPinchZoomIfNeeded = () => {
+        if (Math.abs((state.pinchPreviewScale || 1) - 1) > 0.001) {
+          const targetZ = Math.round(startZoom + Math.log2(state.pinchPreviewScale));
+          zoomMapSafely(targetZ);
+        }
+      };
 
       vp.addEventListener('touchstart', (e) => {
         if (!map || state.pocketLocked) return;
@@ -1576,10 +1660,12 @@
           moved = true;
           prevMidX = (t1.clientX + t2.clientX) * 0.5;
           prevMidY = (t1.clientY + t2.clientY) * 0.5;
-          startDist = Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+          startDist = Math.max(16, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
           startZoom = map.getZoom();
+          state.pinchPreviewScale = 1;
           prevAngleRad = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
           accumTwistDeg = 0;
+          pinchZoomUnlocked = false;
           twistUnlocked = !cfg.headingUp && Math.abs(signedAngleDiff(state.mapBearingDeg, 0)) > 1.5;
         }
       }, { passive: true });
@@ -1609,7 +1695,7 @@
           const t1 = e.touches[0], t2 = e.touches[1];
           const midX = (t1.clientX + t2.clientX) * 0.5;
           const midY = (t1.clientY + t2.clientY) * 0.5;
-          const curDist = Math.max(12, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+          const curDist = Math.max(16, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
           const curAngleRad = Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
 
           // 1. Two-finger midpoint pan
@@ -1618,10 +1704,15 @@
             map.panBy([-dMid.x, -dMid.y], { animate: false });
           }
 
-          // 2. Smooth two-finger pinch zoom
-          const targetZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), startZoom + Math.log2(curDist / startDist)));
-          if (Math.abs(targetZoom - map.getZoom()) >= 0.06) {
-            map.setZoom(targetZoom, { animate: false });
+          // 2. Live GPU pinch-zoom preview (keeps loaded tiles 100% intact with zero mid-gesture tile teardown!)
+          const rawRatio = curDist / startDist;
+          if (!pinchZoomUnlocked && Math.abs(rawRatio - 1) >= 0.08) {
+            pinchZoomUnlocked = true;
+          }
+          if (pinchZoomUnlocked) {
+            const minScale = Math.pow(2, map.getMinZoom() - startZoom);
+            const maxScale = Math.pow(2, map.getMaxZoom() - startZoom);
+            state.pinchPreviewScale = Math.max(0.42, Math.min(2.45, Math.max(minScale, Math.min(maxScale, rawRatio))));
           }
 
           // 3. Smooth two-finger twist rotation
@@ -1639,6 +1730,8 @@
           }
           if (twistUnlocked && Math.abs(dDeg) < 65) {
             setMapBearing(state.mapBearingDeg - dDeg);
+          } else {
+            applyMapTransform();
           }
 
           prevMidX = midX;
@@ -1648,9 +1741,20 @@
       }, { passive: false });
 
       const finishTouch = (e) => {
-        if (mode === 'pan1' && !moved && state.running && cfg.indoorSim) {
-          const ll = screenPointToMapLatLng(startX, startY);
-          if (ll) applyRunnerPosition(ll.lat, ll.lng, 6, null, true, 3.3);
+        if (mode === 'pinch2' && (!e.touches || e.touches.length < 2)) {
+          commitPinchZoomIfNeeded();
+        }
+        if (mode === 'pan1' && !moved) {
+          const now = performance.now();
+          if (state.running && cfg.indoorSim) {
+            const ll = screenPointToMapLatLng(startX, startY);
+            if (ll) applyRunnerPosition(ll.lat, ll.lng, 6, null, true, 3.3);
+          } else if (lastTapMs > 0 && now - lastTapMs < 290) {
+            zoomMapSafely(map.getZoom() + 1);
+            lastTapMs = 0;
+          } else {
+            lastTapMs = now;
+          }
         }
         if (e.touches && e.touches.length === 1) {
           const t = e.touches[0];
@@ -1663,7 +1767,22 @@
         }
       };
       vp.addEventListener('touchend', finishTouch, { passive: true });
-      vp.addEventListener('touchcancel', finishTouch, { passive: true });
+      vp.addEventListener('touchcancel', () => {
+        state.pinchPreviewScale = 1;
+        applyMapTransform();
+        mode = 'none';
+        lastTapMs = 0;
+      }, { passive: true });
+
+      // Rotation-safe Desktop Wheel Zoom
+      vp.addEventListener('wheel', (e) => {
+        if (!map || state.pocketLocked) return;
+        e.preventDefault();
+        const now = performance.now();
+        if (now - lastWheelMs < 150 || Math.abs(e.deltaY) < 4) return;
+        lastWheelMs = now;
+        zoomMapSafely(map.getZoom() + (e.deltaY < 0 ? 1 : -1));
+      }, { passive: false });
 
       // Desktop Mouse Drag (Pan) & Shift/Right-Click Drag (Rotate)
       vp.addEventListener('mousedown', (e) => {
@@ -1720,6 +1839,7 @@
 
     function initMap() {
       if (map || !window.L) return;
+      syncMapStageSize();
       map = L.map('map', {
         zoomControl: false,
         attributionControl: false,
@@ -1728,8 +1848,14 @@
         touchZoom: false,
         boxZoom: false,
         doubleClickZoom: true,
-        scrollWheelZoom: true,
-        zoomSnap: 0.25
+        scrollWheelZoom: false,
+        zoomAnimation: false,
+        fadeAnimation: false,
+        markerZoomAnimation: false,
+        zoomSnap: 1,
+        zoomDelta: 1,
+        minZoom: 10,
+        maxZoom: 20
       }).setView([state.runner.lat, state.runner.lng], 15);
       setMapLayer(cfg.mapLayer);
 
@@ -1749,12 +1875,11 @@
 
       bindRotatableMapGestures();
 
-      const mapEl = document.getElementById('map');
-      if (window.ResizeObserver && mapEl) {
-        new ResizeObserver(() => { if (map) map.invalidateSize({ pan: false }); }).observe(mapEl);
-      }
+      map.on('zoomend', updateZoomHudLabel);
+      window.addEventListener('resize', syncMapStageSize);
       refreshMapSize();
       setMapBearing(state.mapBearingDeg);
+      updateZoomHudLabel();
     }
 
     /* =========================================================================
@@ -1901,10 +2026,7 @@
       if (!state.pocketLocked) {
         if (runnerMarker) {
           runnerMarker.setLatLng([lat, lng]);
-          runnerMarker.setIcon(L.divIcon({
-            className: 'runner-div-icon', html: buildRunnerMarkerHtml(state.runner.heading),
-            iconSize: [38, 38], iconAnchor: [19, 19]
-          }));
+          updateRunnerMarkerInPlace(state.runner.heading);
         }
         if (accuracyCircle) {
           accuracyCircle.setLatLng([lat, lng]);
@@ -2630,10 +2752,7 @@
     function refreshAllHaggisIcons() {
       for (const h of state.hagi) {
         if (h.caught || !h.marker) continue;
-        h.marker.setIcon(L.divIcon({
-          className: 'haggis-div-icon', html: buildHaggisMarkerHtml(h, state.pinnedId === h.id),
-          iconSize: [64, 60], iconAnchor: [32, 34]
-        }));
+        updateHaggisMarkerInPlace(h);
       }
       document.getElementById('btnAutoNearest').classList.toggle('hidden', !state.pinnedId);
     }
@@ -2788,10 +2907,7 @@
 
       if (h.marker && !state.pocketLocked) {
         h.marker.setLatLng([h.lat, h.lng]);
-        h.marker.setIcon(L.divIcon({
-          className: 'haggis-div-icon', html: buildHaggisMarkerHtml(h, state.pinnedId === h.id),
-          iconSize: [64, 60], iconAnchor: [32, 34]
-        }));
+        updateHaggisMarkerInPlace(h);
       }
 
       const updatedDist = haversineM(h.lat, h.lng, state.runner.lat, state.runner.lng);
@@ -4886,6 +5002,8 @@
 
       on('chkSetupHeadingUp', 'change', (e) => applyHeadingUpMode(e.target.checked, true));
       on('chkLiveHeadingUp', 'change', (e) => applyHeadingUpMode(e.target.checked, true));
+      on('btnHudZoomIn', 'click', () => map && zoomMapSafely(map.getZoom() + 1));
+      on('btnHudZoomOut', 'click', () => map && zoomMapSafely(map.getZoom() - 1));
       on('btnCompassMode', 'click', () => {
         if (!cfg.headingUp && Math.abs(signedAngleDiff(state.mapBearingDeg, 0)) > 2) {
           setMapBearing(0);
